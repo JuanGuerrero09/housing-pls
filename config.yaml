@@ -1,0 +1,46 @@
+# Configuración del bot de búsqueda de alojamiento (Delft y alrededores)
+
+cities:
+  - Delft
+  - Rijswijk
+  - Den Haag
+  - The Hague
+  - Schiedam
+
+budgets:
+  room:
+    max_price: 700
+    require_registration: false
+  studio:
+    max_price: 1000
+    require_registration: true
+
+target_move_in:
+  # Ventana objetivo: inicios o mediados de febrero
+  earliest: "2026-12-01"
+  latest: "2027-02-20"
+
+relevant_site:
+  # Punto de referencia para calcular distancia en km en las alertas
+  name: "IHE Delft"
+  latitude: 52.0086
+  longitude: 4.3568
+  # Opcional: descomenta para descartar anuncios más lejos de X km
+  # max_distance_km: 15.0
+
+exclude_keywords:
+  # Sin registro municipal
+  - "no registration"
+  - "geen inschrijving"
+  - "registration not possible"
+  - "inschrijving niet mogelijk"
+  # Restricciones de perfil
+  - "female only"
+  - "girls only"
+  - "alleen vrouwen"
+  - "dutch only"
+  - "dutch speaking"
+  - "dutch speakers only"
+  - "dutch speaker only"
+  - "alleen nederlands"
+  - "alleen nederlandstalig"

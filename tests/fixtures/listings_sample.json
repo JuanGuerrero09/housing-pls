@@ -1,0 +1,122 @@
+[
+  {
+    "id": "valid-room-delft",
+    "title": "Sunny room in Delft",
+    "price": 680.0,
+    "property_type": "room",
+    "city": "Delft",
+    "url": "https://example.com/valid-room-delft",
+    "source": "fixture",
+    "available_from": "2027-02-01",
+    "registration": true,
+    "description": "Nice room close to station."
+  },
+  {
+    "id": "expensive-room-delft",
+    "title": "Luxury room in Delft center",
+    "price": 750.0,
+    "property_type": "room",
+    "city": "Delft",
+    "url": "https://example.com/expensive-room-delft",
+    "source": "fixture",
+    "available_from": "2027-02-05",
+    "registration": true,
+    "description": "Large room."
+  },
+  {
+    "id": "valid-studio-rijswijk",
+    "title": "Modern studio in Rijswijk",
+    "price": 980.0,
+    "property_type": "studio",
+    "city": "Rijswijk",
+    "url": "https://example.com/valid-studio-rijswijk",
+    "source": "fixture",
+    "available_from": "2027-02-15",
+    "registration": true,
+    "description": "Independent studio eligible for huurtoeslag."
+  },
+  {
+    "id": "studio-unknown-registration",
+    "title": "Studio in Schiedam",
+    "price": 920.0,
+    "property_type": "studio",
+    "city": "Schiedam",
+    "url": "https://example.com/studio-unknown-registration",
+    "source": "fixture",
+    "available_from": "2027-02-10",
+    "registration": null,
+    "description": "Nice studio near metro."
+  },
+  {
+    "id": "studio-over-budget",
+    "title": "Penthouse studio in Den Haag",
+    "price": 1050.0,
+    "property_type": "studio",
+    "city": "Den Haag",
+    "url": "https://example.com/studio-over-budget",
+    "source": "fixture",
+    "available_from": "2027-02-01",
+    "registration": true,
+    "description": "Spacious studio."
+  },
+  {
+    "id": "room-no-registration-dutch",
+    "title": "Kamer in Delft",
+    "price": 550.0,
+    "property_type": "room",
+    "city": "Delft",
+    "url": "https://example.com/room-no-registration-dutch",
+    "source": "fixture",
+    "available_from": "2027-02-01",
+    "registration": null,
+    "description": "Leuke kamer, maar geen inschrijving mogelijk."
+  },
+  {
+    "id": "room-female-only",
+    "title": "Room near TU Delft - Female only",
+    "price": 600.0,
+    "property_type": "room",
+    "city": "Delft",
+    "url": "https://example.com/room-female-only",
+    "source": "fixture",
+    "available_from": "2027-02-01",
+    "registration": true,
+    "description": "Looking for a female student."
+  },
+  {
+    "id": "room-dutch-only",
+    "title": "Studentenkamer in Den Haag",
+    "price": 620.0,
+    "property_type": "room",
+    "city": "Den Haag",
+    "url": "https://example.com/room-dutch-only",
+    "source": "fixture",
+    "available_from": "2027-02-01",
+    "registration": true,
+    "description": "Wij zoeken een huisgenoot, alleen Nederlands."
+  },
+  {
+    "id": "room-wrong-city",
+    "title": "Room in Amsterdam",
+    "price": 650.0,
+    "property_type": "room",
+    "city": "Amsterdam",
+    "url": "https://example.com/room-wrong-city",
+    "source": "fixture",
+    "available_from": "2027-02-01",
+    "registration": true,
+    "description": "Central location."
+  },
+  {
+    "id": "room-wrong-date",
+    "title": "Room in Delft for September",
+    "price": 650.0,
+    "property_type": "room",
+    "city": "Delft",
+    "url": "https://example.com/room-wrong-date",
+    "source": "fixture",
+    "available_from": "2027-09-01",
+    "registration": true,
+    "description": "Available next academic year."
+  }
+]
