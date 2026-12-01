@@ -28,6 +28,13 @@ relevant_site:
   # Opcional: descomenta para descartar anuncios más lejos de X km
   # max_distance_km: 15.0
 
+daily_digest:
+  # Envía 1 resumen al día con anuncios 'pendientes' y 'sin revisar'
+  # (también puedes pedirlo en cualquier momento escribiendo /pendientes al bot)
+  enabled: true
+  # Hora UTC a partir de la cual se envía (18 UTC = 19:00 CET / 20:00 CEST)
+  hour_utc: 18
+
 exclude_keywords:
   # Sin registro municipal
   - "no registration"

@@ -2,6 +2,7 @@
 
 import argparse
 import logging
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -9,11 +10,22 @@ import yaml
 from dotenv import load_dotenv
 
 from filters import FilterConfig, filter_listings
-from notifier import notify_listings
+from notifier import (
+    format_daily_digest,
+    notify_listings,
+    process_telegram_updates,
+    resolve_telegram_credentials,
+    send_telegram_message,
+)
 from scrapers.base import BaseScraper, Listing
 from scrapers.kamernet import KamernetScraper
 from scrapers.mock import MockScraper
-from storage import DEFAULT_SEEN_PATH, filter_new_listings, load_seen, save_seen
+from storage import (
+    DEFAULT_SEEN_PATH,
+    filter_new_listings,
+    load_state,
+    save_state,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -69,18 +81,41 @@ def run(
     dry_run: bool = False,
     use_mock: bool = False,
 ) -> int:
-    """Ejecuta el ciclo one-shot: config, scrapers, filtros, alertas y seen.json."""
+    """Ejecuta el ciclo one-shot: sincroniza estados, scrapea, filtra y notifica."""
     load_dotenv()
 
     raw_config = load_config(config_path)
     filter_config = FilterConfig.from_dict(raw_config)
+    state = load_state(seen_path)
+    state_dirty = False
+    digest_requested = False
+
+    bot_token, chat_id = resolve_telegram_credentials()
+    if not dry_run and bot_token and chat_id:
+        try:
+            updates = process_telegram_updates(bot_token, chat_id, state.last_update_id)
+            if updates.last_update_id != state.last_update_id:
+                state.last_update_id = updates.last_update_id
+                state_dirty = True
+            for listing_id, new_status in updates.status_changes.items():
+                if state.set_status(listing_id, new_status):
+                    state_dirty = True
+                    logger.info(
+                        "Estado actualizado desde Telegram: %s -> %s",
+                        listing_id,
+                        new_status,
+                    )
+            digest_requested = updates.digest_requested
+        except Exception:
+            logger.warning(
+                "No se pudieron procesar actualizaciones de Telegram.",
+                exc_info=True,
+            )
 
     scrapers = get_scrapers(raw_config, use_mock=use_mock)
     raw_listings = collect_listings(scrapers)
     matched_listings = filter_listings(raw_listings, filter_config)
-
-    seen_ids = load_seen(seen_path)
-    new_listings = filter_new_listings(matched_listings, seen_ids)
+    new_listings = filter_new_listings(matched_listings, state.seen_ids)
 
     logger.info(
         "Resumen: %d obtenidos -> %d cumplen filtros -> %d nuevos.",
@@ -89,31 +124,59 @@ def run(
         len(new_listings),
     )
 
-    if not new_listings:
+    if new_listings:
+        notified = notify_listings(
+            new_listings,
+            dry_run=dry_run,
+            relevant_site=filter_config.relevant_site,
+            bot_token=bot_token,
+            chat_id=chat_id,
+        )
+        if dry_run:
+            logger.info(
+                "Modo --dry-run activo: sin envío a Telegram ni cambios en %s.",
+                seen_path,
+            )
+            return 0
+        if notified:
+            state.record_listings(notified)
+            state_dirty = True
+            logger.info("Se notificaron %d anuncios nuevos.", len(notified))
+    else:
         logger.info("No hay anuncios nuevos para notificar.")
-        return 0
+        if dry_run:
+            return 0
 
-    notified = notify_listings(
-        new_listings,
-        dry_run=dry_run,
-        relevant_site=filter_config.relevant_site,
+    digest_cfg = raw_config.get("daily_digest") or {}
+    digest_enabled = bool(digest_cfg.get("enabled", True))
+    digest_hour_utc = int(digest_cfg.get("hour_utc", 18))
+    now_utc = datetime.now(UTC)
+    today_iso = now_utc.date().isoformat()
+    scheduled_due = (
+        digest_enabled
+        and now_utc.hour >= digest_hour_utc
+        and state.last_digest_date != today_iso
     )
 
-    if dry_run:
-        logger.info(
-            "Modo --dry-run activo: sin envío a Telegram ni cambios en %s.",
-            seen_path,
+    if (digest_requested or scheduled_due) and bot_token and chat_id:
+        digest_text = format_daily_digest(
+            state.get_by_status("pending"),
+            state.get_by_status("unreviewed"),
+            include_empty_notice=digest_requested,
         )
-        return 0
+        if digest_text is not None:
+            try:
+                send_telegram_message(digest_text, bot_token, chat_id)
+                logger.info("Resumen diario enviado a Telegram.")
+            except Exception:
+                logger.exception("Error enviando resumen diario a Telegram.")
+        if scheduled_due:
+            state.last_digest_date = today_iso
+            state_dirty = True
 
-    if notified:
-        updated_seen = seen_ids | {listing.id for listing in notified}
-        save_seen(updated_seen, seen_path)
-        logger.info(
-            "Se notificaron %d anuncios y se actualizó %s.",
-            len(notified),
-            seen_path,
-        )
+    if state_dirty:
+        save_state(state, seen_path)
+        logger.info("Se actualizó %s.", seen_path)
 
     return 0
 

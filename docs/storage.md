@@ -15,7 +15,8 @@ Gestiona el historial persistente de anuncios ya notificados en `seen.json` para
 
 ## 3. Desglose de clases y funciones
 
-- **`load_seen(path)`**: si el archivo no existe o está vacío, devuelve `set()` sin fallar (caso normal en la primera ejecución). Si el contenido JSON no es una lista de strings, lanza `ValueError` para fallar rápido ante archivos corruptos.
+- **`SeenState` (`load_state` / `save_state`)**: almacena en `seen.json` un objeto JSON con `last_update_id`, `last_digest_date` y un diccionario `items` donde cada anuncio guarda su estado (`unreviewed`, `pending` o `dismissed`) y metadatos básicos (`title`, `city`, `price`, `url`) para el resumen diario. Si detecta el formato legado (lista simple de IDs), lo migra automáticamente en memoria.
+- **`load_seen(path)`**: envoltorio sobre `load_state(path).seen_ids` para obtener el conjunto de IDs ya vistos en O(1).
 - **`save_seen(seen_ids, path)`**: crea directorios padre si no existen y ordena los IDs (`sorted(seen_ids)`) con indentación y salto de línea final. Ordenar la salida produce diffs limpios y predecibles en Git.
 - **`filter_new_listings(listings, seen_ids)`**: además de consultar `seen_ids`, mantiene un `batch_ids` temporal para deduplicar si un mismo portal devuelve dos veces el mismo anuncio en la misma ejecución.
 

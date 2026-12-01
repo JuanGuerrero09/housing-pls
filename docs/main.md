@@ -6,12 +6,12 @@ Es el punto de entrada *one-shot* del bot. Orquesta de forma secuencial la carga
 
 ## 2. Flujo de datos
 
-1. Carga `.env` (`load_dotenv()`) y lee `config.yaml` (`load_config()`).
-2. Construye `FilterConfig` y ejecuta todos los scrapers devueltos por `get_scrapers()`.
-3. Filtra los anuncios obtenidos con `filter_listings()`.
-4. Carga `seen.json` (`load_seen()`) y obtiene solo los nuevos con `filter_new_listings()`.
-5. Llama a `notify_listings(..., dry_run=dry_run)`.
-6. Si `dry_run=False` y hubo anuncios notificados con éxito, actualiza y guarda `seen.json`.
+1. Carga `.env` (`load_dotenv()`), lee `config.yaml` (`load_config()`) y carga `SeenState` desde `seen.json` (`load_state()`).
+2. Si no está en `--dry-run`, consulta `process_telegram_updates()` para aplicar clics de botones inline (`dismissed` / `pending` / `unreviewed`) y detectar `/pendientes`.
+3. Construye `FilterConfig`, ejecuta los scrapers de `get_scrapers()`, filtra con `filter_listings()` y descarta los ya vistos con `filter_new_listings()`.
+4. Envía solo los anuncios nuevos mediante `notify_listings()` (con botones inline) y los registra como `unreviewed`.
+5. Si corresponde el resumen diario (`daily_digest.enabled` y hora UTC >= `hour_utc` una vez al día) o el usuario pidió `/pendientes`, envía un único resumen HTML.
+6. Guarda `seen.json` con `save_state()` si hubo cambios.
 
 ## 3. Desglose de clases y funciones
 

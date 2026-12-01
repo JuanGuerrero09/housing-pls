@@ -16,6 +16,9 @@ Encapsula el formateo y el envío de alertas de nuevos anuncios a Telegram media
 
 - **`format_listing_message(listing, relevant_site=None)`**: elige `parse_mode="HTML"` en lugar de MarkdownV2 porque MarkdownV2 exige escapar numerosos caracteres (`_`, `-`, `.`, `(`, `)`, etc.) frecuentes en títulos y URLs; `html.escape()` hace el formateo más robusto y simple. Incluye la fecha de publicación (`published_at`) y, si se proporciona `relevant_site` y el anuncio incluye `latitude`/`longitude`, añade automáticamente la línea `📏 Distancia a <nombre>: X.X km`.
 - **`send_telegram_message(...)`**: realiza la petición `POST` directa, valida el código HTTP con `response.raise_for_status()` y comprueba `body.get("ok")` en la respuesta JSON de Telegram. Permite inyectar un `httpx.Client` para reutilizar conexiones o facilitar mocks en tests.
+- **`build_listing_keyboard(listing_id)`**: adjunta 3 botones inline (`❌ Descartar`, `⏳ Pendiente`, `🔁 Revisar luego`) en cada alerta nueva usando `callback_data` compacto (`status:<estado>:<id>`).
+- **`process_telegram_updates(...)`**: consulta `POST /getUpdates` con `timeout=0` al inicio de cada ejecución, filtra estrictamente por el `chat_id` configurado, aplica cambios de estado de botones pulsados confirmándolos con `answerCallbackQuery`, y detecta el comando `/pendientes`.
+- **`format_daily_digest(...)`**: agrupa en un único mensaje HTML los anuncios `pending` y `unreviewed` para el resumen diario o bajo demanda.
 - **`notify_listings(...)`**:
   - En `dry_run=True` imprime las alertas en consola sin exigir credenciales de Telegram ni abrir sockets de red.
   - En modo real valida credenciales antes de enviar, reutiliza una sola instancia de `httpx.Client` para todo el lote y captura errores por anuncio para que un fallo puntual no bloquee el resto de alertas.

@@ -6,7 +6,14 @@ from pathlib import Path
 import pytest
 
 from scrapers.base import Listing
-from storage import filter_new_listings, load_seen, save_seen
+from storage import (
+    SeenState,
+    filter_new_listings,
+    load_seen,
+    load_state,
+    save_seen,
+    save_state,
+)
 
 
 def _make_listing(listing_id: str) -> Listing:
@@ -61,3 +68,31 @@ def test_filter_new_listings_excludes_seen_and_deduplicates_batch() -> None:
 
     result = filter_new_listings(listings, seen_ids)
     assert [item.id for item in result] == ["id-2", "id-3"]
+
+
+def test_load_state_migrates_legacy_list_format(tmp_path: Path) -> None:
+    seen_file = tmp_path / "seen.json"
+    seen_file.write_text(json.dumps(["id-1", "id-2"]), encoding="utf-8")
+
+    state = load_state(seen_file)
+    assert state.seen_ids == {"id-1", "id-2"}
+    assert state.items["id-1"]["status"] == "unreviewed"
+
+
+def test_seen_state_records_updates_and_persists_statuses(tmp_path: Path) -> None:
+    seen_file = tmp_path / "seen.json"
+    state = SeenState()
+    state.record_listings([_make_listing("id-1"), _make_listing("id-2")])
+    assert state.set_status("id-1", "pending")
+    assert state.set_status("id-2", "dismissed")
+    state.last_update_id = 42
+    state.last_digest_date = "2026-12-01"
+
+    save_state(state, seen_file)
+    reloaded = load_state(seen_file)
+
+    assert reloaded.last_update_id == 42
+    assert reloaded.last_digest_date == "2026-12-01"
+    assert [item["id"] for item in reloaded.get_by_status("pending")] == ["id-1"]
+    assert [item["id"] for item in reloaded.get_by_status("dismissed")] == ["id-2"]
+    assert reloaded.get_by_status("unreviewed") == []

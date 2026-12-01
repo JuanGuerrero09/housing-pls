@@ -2,8 +2,9 @@ name: Delft Room Monitor Bot
 
 on:
   schedule:
-    # Ejecuta cada 15 minutos (UTC)
-    - cron: "*/15 * * * *"
+    # Cada 20 min de 06:00 a 22:59 UTC (07:00-23:59 CET) -> ~1530 min/mes (gratis en repo privado)
+    # Si tu repositorio es público, puedes cambiarlo a "*/15 * * * *" sin coste.
+    - cron: "*/20 6-22 * * *"
   workflow_dispatch:
 
 permissions:
