@@ -23,6 +23,7 @@ class Listing:
     description: str = ""
     latitude: float | None = None
     longitude: float | None = None
+    published_at: str | None = None
 
 
 class BaseScraper(ABC):

@@ -83,6 +83,7 @@ def test_detail_enrichment_injects_gender_and_language_tags_for_filters(
     assert listing.registration is True
     assert listing.latitude == pytest.approx(51.98934)
     assert listing.longitude == pytest.approx(4.343613)
+    assert listing.published_at == "2026-12-01 10:17"
     assert "[Kamernet: female only]" in listing.description
     assert "[Kamernet: dutch only]" in listing.description
 
@@ -90,6 +91,7 @@ def test_detail_enrichment_injects_gender_and_language_tags_for_filters(
     message = format_listing_message(listing, relevant_site=site)
     assert "Distancia a IHE Delft:" in message
     assert "km" in message
+    assert "Publicado: 2026-12-01 10:17" in message
 
     cfg = FilterConfig.from_dict({"cities": ["Delft"]})
     is_valid, reason = evaluate_listing(listing, cfg)

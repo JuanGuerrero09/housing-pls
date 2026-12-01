@@ -71,6 +71,16 @@ def _extract_iso_date(raw_date: Any) -> str | None:
     return raw_date[:10]
 
 
+def _extract_published_at(raw_datetime: Any) -> str | None:
+    """Formatea un timestamp ISO de Kamernet a 'YYYY-MM-DD HH:MM' (o 'YYYY-MM-DD')."""
+    if not isinstance(raw_datetime, str) or len(raw_datetime) < 10:
+        return None
+    cleaned = raw_datetime.strip()
+    if len(cleaned) >= 16 and cleaned[10] in ("T", " "):
+        return f"{cleaned[:10]} {cleaned[11:16]}"
+    return cleaned[:10]
+
+
 def _build_listing_url(
     prop_type: PropertyType,
     city_slug: str,
@@ -177,6 +187,7 @@ def summary_to_listing(
     registration: bool | None = None
     latitude: float | None = None
     longitude: float | None = None
+    published_at: str | None = None
 
     if details is not None:
         raw_title = (
@@ -197,6 +208,9 @@ def summary_to_listing(
             if raw_lat != 0 and raw_lon != 0:
                 latitude = float(raw_lat)
                 longitude = float(raw_lon)
+        published_at = _extract_published_at(
+            details.get("publishDate") or details.get("createDate")
+        )
 
     return Listing(
         id=f"kamernet-{listing_id}",
@@ -211,6 +225,7 @@ def summary_to_listing(
         description=description,
         latitude=latitude,
         longitude=longitude,
+        published_at=published_at,
     )
 
 

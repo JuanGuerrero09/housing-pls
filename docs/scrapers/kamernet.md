@@ -9,7 +9,7 @@ Implementa el scraper real de **Kamernet** siguiendo la política ligera de scra
 1. **Entrada:** Lista de ciudades objetivo (de `config.yaml`) y topes de precio por tipo (`room`, `studio`).
 2. **Búsqueda por ciudad con filtros en servidor y paginación:** Realiza peticiones `GET` a `https://kamernet.nl/en/for-rent/properties-<slug>?radius=1&searchCategories=1,4&pageNo=<n>` (hasta `max_pages=3`, deteniéndose automáticamente cuando se alcanza `total`). Esto evita que el radio por defecto (5 km) y los apartamentos caros desplacen las habitaciones y estudios de la ciudad a páginas posteriores.
 3. **Extracción de resúmenes:** `parse_search_page()` lee `props.pageProps.targetPageProps.findListingsResponse` (`listings`, `topAdListings` y `total`).
-4. **Enriquecimiento selectivo:** Solo para candidatos que coincidan con ciudad, tipo (`room`/`studio`) y presupuesto máximo, `KamernetScraper` consulta la página de detalle del anuncio para obtener título completo, descripción, `isRegistrationAllowed`, coordenadas (`postalCodeLat`/`postalCodeLong`), género requerido y lenguas requeridas.
+4. **Enriquecimiento selectivo:** Solo para candidatos que coincidan con ciudad, tipo (`room`/`studio`) y presupuesto máximo, `KamernetScraper` consulta la página de detalle del anuncio para obtener título completo, descripción, `isRegistrationAllowed`, coordenadas (`postalCodeLat`/`postalCodeLong`), fecha de publicación (`publishDate`/`createDate`), género requerido y lenguas requeridas.
 5. **Salida:** `list[Listing]` normalizados con `id="kamernet-<listingId>"`, listos para `filters.py`.
 
 ## 3. Desglose de clases y funciones

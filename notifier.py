@@ -57,6 +57,7 @@ def format_listing_message(
     lines.extend(
         [
             f"📅 Disponible: {available}",
+            f"🕒 Publicado: {html.escape(listing.published_at or 'No especificada')}",
             f"📝 Registro municipal: {registration_label}",
             f"🔎 Fuente: {source}",
             f'🔗 <a href="{url}">Ver anuncio</a>',

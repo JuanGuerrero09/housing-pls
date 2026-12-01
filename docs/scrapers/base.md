@@ -19,6 +19,7 @@ Define el contrato común entre cualquier portal inmobiliario y el núcleo del b
   - Incluye `registration: bool | None = None` (tres estados: `True` confirmado, `False` prohibido, `None` no especificado) para distinguir entre "no permite registro" y "no lo menciona", algo crítico en estudios para optar al *huurtoeslag*.
   - Incluye `description: str = ""` opcional para permitir búsqueda de palabras clave de exclusión fuera del título sin romper constructores mínimos.
   - Incluye `latitude: float | None = None` y `longitude: float | None = None` opcionales para calcular la distancia al `relevant_site` configurado en `config.yaml`.
+  - Incluye `published_at: str | None = None` opcional para mostrar la fecha/hora de publicación del anuncio en la alerta.
 - **`BaseScraper` (`ABC`)**:
   - Define el atributo `name` para identificar el origen en logs y en el campo `source`.
   - Obliga a implementar `fetch_listings() -> list[Listing]` mediante `@abstractmethod`.
