@@ -150,9 +150,11 @@ def send_telegram_message(
     timeout: float = 10.0,
 ) -> None:
     """Envía un mensaje de texto/HTML a Telegram usando POST /sendMessage."""
-    endpoint = f"{TELEGRAM_API_BASE}/bot{bot_token}/sendMessage"
+    clean_token = bot_token.strip()
+    clean_chat_id = chat_id.strip()
+    endpoint = f"{TELEGRAM_API_BASE}/bot{clean_token}/sendMessage"
     payload: dict[str, Any] = {
-        "chat_id": chat_id,
+        "chat_id": clean_chat_id,
         "text": text,
         "parse_mode": "HTML",
         "disable_web_page_preview": False,
@@ -201,8 +203,10 @@ def process_telegram_updates(
     timeout: float = 10.0,
 ) -> TelegramUpdatesResult:
     """Lee clics de botones y comandos /pendientes vía POST /getUpdates."""
+    clean_token = bot_token.strip()
+    clean_chat_id = chat_id.strip()
     result = TelegramUpdatesResult(last_update_id=last_update_id)
-    endpoint = f"{TELEGRAM_API_BASE}/bot{bot_token}/getUpdates"
+    endpoint = f"{TELEGRAM_API_BASE}/bot{clean_token}/getUpdates"
     payload: dict[str, Any] = {
         "timeout": 0,
         "allowed_updates": ["message", "callback_query"],
@@ -219,7 +223,7 @@ def process_telegram_updates(
         if not body.get("ok"):
             return result
 
-        target_chat_id = str(chat_id)
+        target_chat_id = str(clean_chat_id)
         for update in body.get("result") or []:
             update_id = update.get("update_id")
             if isinstance(update_id, int):
@@ -240,7 +244,7 @@ def process_telegram_updates(
                         cb_id = callback.get("id")
                         if isinstance(cb_id, str):
                             _answer_callback_query(
-                                bot_token,
+                                clean_token,
                                 cb_id,
                                 f"Marcado: {STATUS_LABELS[new_status]}",
                                 client=http_client,
@@ -267,11 +271,12 @@ def resolve_telegram_credentials(
     bot_token: str | None = None,
     chat_id: str | None = None,
 ) -> tuple[str | None, str | None]:
-    """Resuelve credenciales desde argumentos o variables de entorno."""
-    return (
-        bot_token or os.getenv("TELEGRAM_BOT_TOKEN"),
-        chat_id or os.getenv("TELEGRAM_CHAT_ID"),
-    )
+    """Resuelve y limpia (strip) credenciales desde argumentos o entorno."""
+    raw_token = bot_token if bot_token is not None else os.getenv("TELEGRAM_BOT_TOKEN")
+    raw_chat_id = chat_id if chat_id is not None else os.getenv("TELEGRAM_CHAT_ID")
+    clean_token = raw_token.strip() if raw_token else None
+    clean_chat_id = raw_chat_id.strip() if raw_chat_id else None
+    return clean_token or None, clean_chat_id or None
 
 
 def notify_listings(

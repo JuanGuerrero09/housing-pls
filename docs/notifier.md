@@ -25,6 +25,6 @@ Encapsula el formateo y el envío de alertas de nuevos anuncios a Telegram media
 
 ## 4. Posibles puntos de fallo
 
-- **Credenciales ausentes o inválidas (HTTP 401 / 404)**: si falta `TELEGRAM_BOT_TOKEN` o `TELEGRAM_CHAT_ID`, se lanza `ValueError` antes de hacer peticiones. Si el token es erróneo, Telegram devuelve 401/404; revisar `.env` o los *Secrets* de GitHub Actions.
+- **Credenciales ausentes, con saltos de línea o inválidas (HTTP 401 / 404)**: `resolve_telegram_credentials()`, `send_telegram_message()` y `process_telegram_updates()` aplican `.strip()` para tolerar saltos de línea accidentales en *GitHub Secrets*. Si faltan credenciales se lanza `ValueError`; si el token es erróneo, Telegram devuelve 401/404.
 - **Chat no iniciado o `chat_id` incorrecto (HTTP 400)**: el usuario debe haber pulsado `/start` en el bot antes de que este pueda enviarle mensajes.
 - **Límite de frecuencia de Telegram (HTTP 429)**: si un lote contiene decenas de anuncios simultáneos, Telegram puede aplicar *rate limiting*. Para depurar, revisar el cuerpo de error logueado por `logger.exception`.

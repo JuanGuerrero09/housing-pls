@@ -94,7 +94,7 @@ def test_process_telegram_updates_handles_callbacks_and_command() -> None:
 
     with httpx.Client(transport=httpx.MockTransport(handler)) as client:
         result = process_telegram_updates(
-            "fake-token", "999", last_update_id=99, client=client
+            "fake-token\n", " 999\n", last_update_id=99, client=client
         )
 
     assert result.last_update_id == 102
