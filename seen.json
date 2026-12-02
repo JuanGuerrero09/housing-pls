@@ -1,7 +1,61 @@
-[
-  "kamernet-2374454",
-  "kamernet-2417144",
-  "kamernet-2421734",
-  "kamernet-2421903",
-  "kamernet-2422327"
-]
+{
+  "last_update_id": 260847175,
+  "last_digest_date": null,
+  "items": {
+    "kamernet-2374454": {
+      "status": "unreviewed"
+    },
+    "kamernet-2417144": {
+      "status": "unreviewed"
+    },
+    "kamernet-2419115": {
+      "status": "unreviewed",
+      "title": "Room in the downtown the hague",
+      "city": "Den Haag",
+      "price": 700.0,
+      "property_type": "room",
+      "url": "https://kamernet.nl/en/for-rent/room-den-haag/fijnjekade/room-2419115"
+    },
+    "kamernet-2421734": {
+      "status": "unreviewed"
+    },
+    "kamernet-2421903": {
+      "status": "unreviewed"
+    },
+    "kamernet-2422327": {
+      "status": "unreviewed"
+    },
+    "kamernet-2422632": {
+      "status": "unreviewed",
+      "title": "Kamer vrij in Maison du Bison",
+      "city": "Delft",
+      "price": 428.0,
+      "property_type": "room",
+      "url": "https://kamernet.nl/en/for-rent/room-delft/montgomerylaan/room-2422632"
+    },
+    "kamernet-2422798": {
+      "status": "unreviewed",
+      "title": "The Obrecht is looking for a new tenant!",
+      "city": "Den Haag",
+      "price": 672.0,
+      "property_type": "room",
+      "url": "https://kamernet.nl/en/for-rent/room-den-haag/obrechtstraat/room-2422798"
+    },
+    "kamernet-2422801": {
+      "status": "unreviewed",
+      "title": "fully furnished room near Den Haag Moerwijk",
+      "city": "Den Haag",
+      "price": 487.0,
+      "property_type": "room",
+      "url": "https://kamernet.nl/en/for-rent/room-den-haag/van-zeggelenlaan/room-2422801"
+    },
+    "kamernet-2422832": {
+      "status": "unreviewed",
+      "title": "Attic room in the heart of Delft!",
+      "city": "Delft",
+      "price": 650.0,
+      "property_type": "room",
+      "url": "https://kamernet.nl/en/for-rent/room-delft/oranje-plantage/room-2422832"
+    }
+  }
+}
