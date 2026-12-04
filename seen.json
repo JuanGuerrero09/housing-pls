@@ -1,6 +1,6 @@
 {
   "last_update_id": 260847175,
-  "last_digest_date": null,
+  "last_digest_date": "2026-12-04",
   "items": {
     "kamernet-2374454": {
       "status": "unreviewed"
@@ -56,6 +56,14 @@
       "price": 650.0,
       "property_type": "room",
       "url": "https://kamernet.nl/en/for-rent/room-delft/oranje-plantage/room-2422832"
+    },
+    "kamernet-2423347": {
+      "status": "unreviewed",
+      "title": "Nette kamer op top locatie",
+      "city": "Den Haag",
+      "price": 605.0,
+      "property_type": "room",
+      "url": "https://kamernet.nl/en/for-rent/room-den-haag/goudriaankade/room-2423347"
     }
   }
 }
