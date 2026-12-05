@@ -64,6 +64,22 @@
       "price": 605.0,
       "property_type": "room",
       "url": "https://kamernet.nl/en/for-rent/room-den-haag/goudriaankade/room-2423347"
+    },
+    "kamernet-2423410": {
+      "status": "unreviewed",
+      "title": "Furnished Room",
+      "city": "Delft",
+      "price": 500.0,
+      "property_type": "room",
+      "url": "https://kamernet.nl/en/for-rent/room-delft/westeinde/room-2423410"
+    },
+    "kamernet-2423455": {
+      "status": "unreviewed",
+      "title": "For rent. Max 4 months",
+      "city": "Den Haag",
+      "price": 500.0,
+      "property_type": "room",
+      "url": "https://kamernet.nl/en/for-rent/room-den-haag/heemskerckstraat/room-2423455"
     }
   }
 }
