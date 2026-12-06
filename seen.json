@@ -1,6 +1,6 @@
 {
   "last_update_id": 260847175,
-  "last_digest_date": "2026-12-05",
+  "last_digest_date": "2026-12-06",
   "items": {
     "kamernet-2374454": {
       "status": "unreviewed"
@@ -80,6 +80,14 @@
       "price": 500.0,
       "property_type": "room",
       "url": "https://kamernet.nl/en/for-rent/room-den-haag/heemskerckstraat/room-2423455"
+    },
+    "kamernet-2423837": {
+      "status": "unreviewed",
+      "title": "Studentroom for rent in Shared House Den Haag",
+      "city": "Den Haag",
+      "price": 550.0,
+      "property_type": "room",
+      "url": "https://kamernet.nl/en/for-rent/room-den-haag/schenkkade/room-2423837"
     }
   }
 }
