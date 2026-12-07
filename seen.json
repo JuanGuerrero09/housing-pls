@@ -1,6 +1,6 @@
 {
   "last_update_id": 260847175,
-  "last_digest_date": "2026-12-06",
+  "last_digest_date": "2026-12-07",
   "items": {
     "kamernet-2374454": {
       "status": "unreviewed"
@@ -81,6 +81,14 @@
       "property_type": "room",
       "url": "https://kamernet.nl/en/for-rent/room-den-haag/heemskerckstraat/room-2423455"
     },
+    "kamernet-2423783": {
+      "status": "unreviewed",
+      "title": "Subletting 2 months - Bosboom Toussaintplein",
+      "city": "Delft",
+      "price": 399.0,
+      "property_type": "room",
+      "url": "https://kamernet.nl/en/for-rent/room-delft/bosboom-toussaintplein/room-2423783"
+    },
     "kamernet-2423837": {
       "status": "unreviewed",
       "title": "Studentroom for rent in Shared House Den Haag",
@@ -88,6 +96,22 @@
       "price": 550.0,
       "property_type": "room",
       "url": "https://kamernet.nl/en/for-rent/room-den-haag/schenkkade/room-2423837"
+    },
+    "kamernet-2424037": {
+      "status": "unreviewed",
+      "title": "Kamer in centrum Den Haag",
+      "city": "Den Haag",
+      "price": 600.0,
+      "property_type": "room",
+      "url": "https://kamernet.nl/en/for-rent/room-den-haag/tasmanstraat/room-2424037"
+    },
+    "kamernet-2424093": {
+      "status": "unreviewed",
+      "title": "Room",
+      "city": "Delft",
+      "price": 640.0,
+      "property_type": "room",
+      "url": "https://kamernet.nl/en/for-rent/room-delft/ternatestraat/room-2424093"
     }
   }
 }
