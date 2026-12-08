@@ -1,6 +1,6 @@
 {
   "last_update_id": 260847175,
-  "last_digest_date": "2026-12-07",
+  "last_digest_date": "2026-12-08",
   "items": {
     "kamernet-2374454": {
       "status": "unreviewed"
@@ -112,6 +112,14 @@
       "price": 640.0,
       "property_type": "room",
       "url": "https://kamernet.nl/en/for-rent/room-delft/ternatestraat/room-2424093"
+    },
+    "kamernet-2424273": {
+      "status": "unreviewed",
+      "title": "kamer te huur in centrum Den Haag!",
+      "city": "Den Haag",
+      "price": 699.0,
+      "property_type": "room",
+      "url": "https://kamernet.nl/en/for-rent/room-den-haag/westeinde/room-2424273"
     }
   }
 }
