@@ -1,6 +1,6 @@
 {
   "last_update_id": 260847175,
-  "last_digest_date": "2026-12-08",
+  "last_digest_date": "2026-12-09",
   "items": {
     "kamernet-2374454": {
       "status": "unreviewed"
@@ -120,6 +120,22 @@
       "price": 699.0,
       "property_type": "room",
       "url": "https://kamernet.nl/en/for-rent/room-den-haag/westeinde/room-2424273"
+    },
+    "kamernet-2424485": {
+      "status": "unreviewed",
+      "title": "Cozy room on Paul Krugerlaan",
+      "city": "Den Haag",
+      "price": 535.0,
+      "property_type": "room",
+      "url": "https://kamernet.nl/en/for-rent/room-den-haag/paul-krugerlaan/room-2424485"
+    },
+    "kamernet-2424660": {
+      "status": "unreviewed",
+      "title": "Room in studenthouse",
+      "city": "Delft",
+      "price": 423.0,
+      "property_type": "room",
+      "url": "https://kamernet.nl/en/for-rent/room-delft/spoorsingel/room-2424660"
     }
   }
 }
