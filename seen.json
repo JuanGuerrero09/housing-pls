@@ -136,6 +136,22 @@
       "price": 423.0,
       "property_type": "room",
       "url": "https://kamernet.nl/en/for-rent/room-delft/spoorsingel/room-2424660"
+    },
+    "kamernet-2424701": {
+      "status": "unreviewed",
+      "title": "Ruime zonnige kamer met groot zonnig balkon",
+      "city": "Den Haag",
+      "price": 588.0,
+      "property_type": "room",
+      "url": "https://kamernet.nl/en/for-rent/room-den-haag/buijs-ballotstraat/room-2424701"
+    },
+    "kamernet-2424881": {
+      "status": "unreviewed",
+      "title": "Rubensplein",
+      "city": "Schiedam",
+      "price": 668.0,
+      "property_type": "room",
+      "url": "https://kamernet.nl/en/for-rent/room-schiedam/rubensplein/room-2424881"
     }
   }
 }
