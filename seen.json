@@ -19,6 +19,14 @@
     "kamernet-2421734": {
       "status": "unreviewed"
     },
+    "kamernet-2421893": {
+      "status": "unreviewed",
+      "title": "Room for sublet in Het Scheve Huis!",
+      "city": "Delft",
+      "price": 567.0,
+      "property_type": "room",
+      "url": "https://kamernet.nl/en/for-rent/room-delft/delfgauwseweg/room-2421893"
+    },
     "kamernet-2421903": {
       "status": "unreviewed"
     },
@@ -152,6 +160,22 @@
       "price": 668.0,
       "property_type": "room",
       "url": "https://kamernet.nl/en/for-rent/room-schiedam/rubensplein/room-2424881"
+    },
+    "kamernet-2425532": {
+      "status": "unreviewed",
+      "title": "furnished room near Station Moerwijk(male only)",
+      "city": "Den Haag",
+      "price": 595.0,
+      "property_type": "room",
+      "url": "https://kamernet.nl/en/for-rent/room-den-haag/van-zeggelenlaan/room-2425532"
+    },
+    "kamernet-2425678": {
+      "status": "unreviewed",
+      "title": "Looking for a sublet",
+      "city": "Den Haag",
+      "price": 542.0,
+      "property_type": "room",
+      "url": "https://kamernet.nl/en/for-rent/room-den-haag/jan-wapstraat/room-2425678"
     }
   }
 }
