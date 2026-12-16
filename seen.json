@@ -176,6 +176,22 @@
       "price": 542.0,
       "property_type": "room",
       "url": "https://kamernet.nl/en/for-rent/room-den-haag/jan-wapstraat/room-2425678"
+    },
+    "kamernet-2425929": {
+      "status": "unreviewed",
+      "title": "Room in studenthouse",
+      "city": "Delft",
+      "price": 423.0,
+      "property_type": "room",
+      "url": "https://kamernet.nl/en/for-rent/room-delft/spoorsingel/room-2425929"
+    },
+    "kamernet-2425989": {
+      "status": "unreviewed",
+      "title": "Zolderkamer Oranje Plantage 45/46",
+      "city": "Delft",
+      "price": 650.0,
+      "property_type": "room",
+      "url": "https://kamernet.nl/en/for-rent/room-delft/oranje-plantage/room-2425989"
     }
   }
 }
