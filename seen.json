@@ -193,6 +193,14 @@
       "property_type": "room",
       "url": "https://kamernet.nl/en/for-rent/room-delft/oranje-plantage/room-2425989"
     },
+    "kamernet-2426583": {
+      "status": "unreviewed",
+      "title": "Furnished room, friendly house, big garden, Laak",
+      "city": "Den Haag",
+      "price": 660.0,
+      "property_type": "room",
+      "url": "https://kamernet.nl/en/for-rent/room-den-haag/goeverneurlaan/room-2426583"
+    },
     "kamernet-2426674": {
       "status": "unreviewed",
       "title": "furnished room near Station Moerwijk(male only)",
@@ -200,6 +208,14 @@
       "price": 595.0,
       "property_type": "room",
       "url": "https://kamernet.nl/en/for-rent/room-den-haag/van-zeggelenlaan/room-2426674"
+    },
+    "kamernet-2426810": {
+      "status": "unreviewed",
+      "title": "Kamer vlakbij het zuiderpark",
+      "city": "Den Haag",
+      "price": 500.0,
+      "property_type": "room",
+      "url": "https://kamernet.nl/en/for-rent/room-den-haag/ermelostraat/room-2426810"
     }
   }
 }
