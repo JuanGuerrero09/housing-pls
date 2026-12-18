@@ -192,6 +192,14 @@
       "price": 650.0,
       "property_type": "room",
       "url": "https://kamernet.nl/en/for-rent/room-delft/oranje-plantage/room-2425989"
+    },
+    "kamernet-2426674": {
+      "status": "unreviewed",
+      "title": "furnished room near Station Moerwijk(male only)",
+      "city": "Den Haag",
+      "price": 595.0,
+      "property_type": "room",
+      "url": "https://kamernet.nl/en/for-rent/room-den-haag/van-zeggelenlaan/room-2426674"
     }
   }
 }
