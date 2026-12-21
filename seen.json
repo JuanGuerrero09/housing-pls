@@ -224,6 +224,14 @@
       "price": 500.0,
       "property_type": "room",
       "url": "https://kamernet.nl/en/for-rent/room-den-haag/ermelostraat/room-2426810"
+    },
+    "kamernet-2427257": {
+      "status": "unreviewed",
+      "title": "Kamer te huur",
+      "city": "Delft",
+      "price": 700.0,
+      "property_type": "room",
+      "url": "https://kamernet.nl/en/for-rent/room-delft/lijsterbeslaan/room-2427257"
     }
   }
 }
