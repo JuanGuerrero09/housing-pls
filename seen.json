@@ -1,6 +1,6 @@
 {
   "last_update_id": 260847175,
-  "last_digest_date": "2026-12-23",
+  "last_digest_date": "2026-12-24",
   "items": {
     "kamernet-2342113": {
       "status": "unreviewed",
@@ -11,13 +11,13 @@
       "url": "https://kamernet.nl/en/for-rent/room-den-haag/soesterbergstraat/room-2342113"
     },
     "kamernet-2374454": {
-      "status": "unreviewed"
+      "status": "unavailable"
     },
     "kamernet-2417144": {
-      "status": "unreviewed"
+      "status": "unavailable"
     },
     "kamernet-2419115": {
-      "status": "unreviewed",
+      "status": "unavailable",
       "title": "Room in the downtown the hague",
       "city": "Den Haag",
       "price": 700.0,
@@ -25,7 +25,15 @@
       "url": "https://kamernet.nl/en/for-rent/room-den-haag/fijnjekade/room-2419115"
     },
     "kamernet-2421734": {
-      "status": "unreviewed"
+      "status": "unavailable"
+    },
+    "kamernet-2421856": {
+      "status": "unreviewed",
+      "title": "Sublet: cozy, furnished home in Delft (6-7 months)",
+      "city": "Delft",
+      "price": 2300.0,
+      "property_type": "apartment",
+      "url": "https://kamernet.nl/en/for-rent/apartment-delft/laan-van-van-der-gaag/apartment-2421856"
     },
     "kamernet-2421893": {
       "status": "unreviewed",
@@ -36,10 +44,10 @@
       "url": "https://kamernet.nl/en/for-rent/room-delft/delfgauwseweg/room-2421893"
     },
     "kamernet-2421903": {
-      "status": "unreviewed"
+      "status": "unavailable"
     },
     "kamernet-2422327": {
-      "status": "unreviewed"
+      "status": "unavailable"
     },
     "kamernet-2422632": {
       "status": "unreviewed",
@@ -58,7 +66,7 @@
       "url": "https://kamernet.nl/en/for-rent/room-den-haag/obrechtstraat/room-2422798"
     },
     "kamernet-2422801": {
-      "status": "unreviewed",
+      "status": "unavailable",
       "title": "fully furnished room near Den Haag Moerwijk",
       "city": "Den Haag",
       "price": 487.0,
@@ -66,7 +74,7 @@
       "url": "https://kamernet.nl/en/for-rent/room-den-haag/van-zeggelenlaan/room-2422801"
     },
     "kamernet-2422832": {
-      "status": "unreviewed",
+      "status": "unavailable",
       "title": "Attic room in the heart of Delft!",
       "city": "Delft",
       "price": 650.0,
@@ -90,7 +98,7 @@
       "url": "https://kamernet.nl/en/for-rent/room-delft/westeinde/room-2423410"
     },
     "kamernet-2423455": {
-      "status": "unreviewed",
+      "status": "unavailable",
       "title": "For rent. Max 4 months",
       "city": "Den Haag",
       "price": 500.0,
@@ -106,7 +114,7 @@
       "url": "https://kamernet.nl/en/for-rent/room-delft/bosboom-toussaintplein/room-2423783"
     },
     "kamernet-2423837": {
-      "status": "unreviewed",
+      "status": "unavailable",
       "title": "Studentroom for rent in Shared House Den Haag",
       "city": "Den Haag",
       "price": 550.0,
@@ -137,8 +145,16 @@
       "property_type": "room",
       "url": "https://kamernet.nl/en/for-rent/room-den-haag/westeinde/room-2424273"
     },
-    "kamernet-2424485": {
+    "kamernet-2424440": {
       "status": "unreviewed",
+      "title": "Apartment - room for rent!",
+      "city": "Den Haag",
+      "price": 1300.0,
+      "property_type": "apartment",
+      "url": "https://kamernet.nl/en/for-rent/apartment-den-haag/muzenstraat/apartment-2424440"
+    },
+    "kamernet-2424485": {
+      "status": "unavailable",
       "title": "Cozy room on Paul Krugerlaan",
       "city": "Den Haag",
       "price": 535.0,
@@ -146,7 +162,7 @@
       "url": "https://kamernet.nl/en/for-rent/room-den-haag/paul-krugerlaan/room-2424485"
     },
     "kamernet-2424660": {
-      "status": "unreviewed",
+      "status": "unavailable",
       "title": "Room in studenthouse",
       "city": "Delft",
       "price": 423.0,
@@ -170,7 +186,7 @@
       "url": "https://kamernet.nl/en/for-rent/room-schiedam/rubensplein/room-2424881"
     },
     "kamernet-2425532": {
-      "status": "unreviewed",
+      "status": "unavailable",
       "title": "furnished room near Station Moerwijk(male only)",
       "city": "Den Haag",
       "price": 595.0,
@@ -178,7 +194,7 @@
       "url": "https://kamernet.nl/en/for-rent/room-den-haag/van-zeggelenlaan/room-2425532"
     },
     "kamernet-2425678": {
-      "status": "unreviewed",
+      "status": "unavailable",
       "title": "Looking for a sublet",
       "city": "Den Haag",
       "price": 542.0,
@@ -210,7 +226,7 @@
       "url": "https://kamernet.nl/en/for-rent/room-den-haag/goeverneurlaan/room-2426583"
     },
     "kamernet-2426674": {
-      "status": "unreviewed",
+      "status": "unavailable",
       "title": "furnished room near Station Moerwijk(male only)",
       "city": "Den Haag",
       "price": 595.0,
@@ -226,12 +242,20 @@
       "url": "https://kamernet.nl/en/for-rent/room-den-haag/ermelostraat/room-2426810"
     },
     "kamernet-2427257": {
-      "status": "unreviewed",
+      "status": "unavailable",
       "title": "Kamer te huur",
       "city": "Delft",
       "price": 700.0,
       "property_type": "room",
       "url": "https://kamernet.nl/en/for-rent/room-delft/lijsterbeslaan/room-2427257"
+    },
+    "kamernet-2427993": {
+      "status": "unreviewed",
+      "title": "**SPACIOUS FURNISHED 3-BEDROOM STUDENT APARTMENT –",
+      "city": "Den Haag",
+      "price": 737.0,
+      "property_type": "apartment",
+      "url": "https://kamernet.nl/en/for-rent/apartment-den-haag/aarnout-drostlaan/apartment-2427993"
     }
   }
 }
