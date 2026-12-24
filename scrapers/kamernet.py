@@ -7,7 +7,7 @@ from typing import Any
 
 import httpx
 
-from scrapers.base import BaseScraper, Listing, PropertyType
+from scrapers.base import AvailabilityResult, BaseScraper, Listing, PropertyType
 
 logger = logging.getLogger(__name__)
 
@@ -81,6 +81,9 @@ def _extract_published_at(raw_datetime: Any) -> str | None:
     return cleaned[:10]
 
 
+KAMERNET_ID_RE = re.compile(r"^kamernet-(\d+)$")
+
+
 def _build_listing_url(
     prop_type: PropertyType,
     city_slug: str,
@@ -90,6 +93,85 @@ def _build_listing_url(
     return (
         f"{KAMERNET_BASE_URL}/en/for-rent/"
         f"{prop_type}-{city_slug}/{street_slug}/{prop_type}-{listing_id}"
+    )
+
+
+def build_fallback_detail_url(listing_id: str) -> str | None:
+    """Construye una URL de comprobación por ID numérico para entradas sin URL."""
+    match = KAMERNET_ID_RE.match(listing_id.strip())
+    if not match:
+        return None
+    numeric_id = match.group(1)
+    return f"{KAMERNET_BASE_URL}/en/for-rent/room-nl/listing/room-{numeric_id}"
+
+
+def parse_availability_response(
+    status_code: int,
+    html: str,
+    *,
+    fallback_url: str | None = None,
+) -> AvailabilityResult:
+    """Interpreta la respuesta HTTP/SSR de Kamernet para saber si sigue disponible."""
+    if status_code in (404, 410):
+        return AvailabilityResult(available=False)
+    if status_code != 200:
+        return AvailabilityResult(available=None)
+
+    try:
+        data = extract_next_data(html)
+    except (ValueError, json.JSONDecodeError):
+        return AvailabilityResult(available=None)
+
+    page_props = data.get("props", {}).get("pageProps", {})
+    if not isinstance(page_props, dict):
+        return AvailabilityResult(available=None)
+    if page_props.get("hasError404") is True:
+        return AvailabilityResult(available=False)
+    if page_props.get("hasError500") is True:
+        return AvailabilityResult(available=None)
+
+    target_props = page_props.get("targetPageProps")
+    if not isinstance(target_props, dict) or "listingDetails" not in target_props:
+        return AvailabilityResult(available=None)
+
+    details = target_props.get("listingDetails")
+    if details is None:
+        return AvailabilityResult(available=False)
+    if not isinstance(details, dict):
+        return AvailabilityResult(available=None)
+
+    if details.get("isActive") is False or details.get("isBlocked") is True:
+        return AvailabilityResult(available=False)
+
+    title = (
+        details.get("englishTitle") or details.get("dutchTitle") or ""
+    ).strip() or None
+    city = (
+        details.get("computedCityName") or details.get("city") or ""
+    ).strip() or None
+    price_raw = details.get("totalRentalPrice")
+    price = float(price_raw) if isinstance(price_raw, (int, float)) else None
+    listing_type_id = details.get("listingTypeId")
+    prop_type = (
+        LISTING_TYPE_MAP.get(listing_type_id)
+        if isinstance(listing_type_id, int)
+        else None
+    )
+
+    canonical_url = fallback_url
+    raw_id = details.get("listingId")
+    city_slug = (details.get("citySlug") or "").strip()
+    street_slug = (details.get("streetSlug") or "").strip()
+    if prop_type and isinstance(raw_id, int) and city_slug and street_slug:
+        canonical_url = _build_listing_url(prop_type, city_slug, street_slug, raw_id)
+
+    return AvailabilityResult(
+        available=True,
+        title=title,
+        city=city,
+        price=price,
+        property_type=prop_type,
+        url=canonical_url,
     )
 
 
@@ -355,6 +437,61 @@ class KamernetScraper(BaseScraper):
                     listings.append(enriched)
 
             return listings
+        finally:
+            if owns_client:
+                client.close()
+
+    def check_availability(
+        self, items: dict[str, dict[str, Any]]
+    ) -> dict[str, AvailabilityResult]:
+        """Comprueba qué anuncios de Kamernet siguen activos (incl. IDs sin URL)."""
+        targets: list[tuple[str, str]] = []
+        prefix = f"{self.name}-"
+        for listing_id, entry in items.items():
+            if not listing_id.startswith(prefix):
+                continue
+            raw_url = entry.get("url")
+            url = (
+                raw_url.strip()
+                if isinstance(raw_url, str) and raw_url.strip().startswith("http")
+                else build_fallback_detail_url(listing_id)
+            )
+            if url:
+                targets.append((listing_id, url))
+
+        if not targets:
+            return {}
+
+        owns_client = self._external_client is None
+        client = (
+            httpx.Client(
+                headers=DEFAULT_HEADERS,
+                follow_redirects=True,
+                timeout=self.timeout,
+            )
+            if owns_client
+            else self._external_client
+        )
+
+        results: dict[str, AvailabilityResult] = {}
+        try:
+            for listing_id, url in targets:
+                try:
+                    response = client.get(url, timeout=self.timeout)
+                    results[listing_id] = parse_availability_response(
+                        response.status_code,
+                        response.text,
+                        fallback_url=url,
+                    )
+                except Exception:
+                    logger.warning(
+                        "No se pudo comprobar disponibilidad de %s (%s).",
+                        listing_id,
+                        url,
+                        exc_info=True,
+                    )
+                    results[listing_id] = AvailabilityResult(available=None)
+            return results
         finally:
             if owns_client:
                 client.close()

@@ -9,7 +9,9 @@ from filters import FilterConfig, RelevantSite, evaluate_listing
 from notifier import format_listing_message
 from scrapers.kamernet import (
     KamernetScraper,
+    build_fallback_detail_url,
     city_to_slug,
+    parse_availability_response,
     parse_detail_html,
     parse_search_html,
     summary_to_listing,
@@ -139,3 +141,98 @@ def test_kamernet_scraper_fetches_details_only_for_candidates(
     assert by_id["kamernet-2422302"].title == "Room - Phoenixstraat, Delft"
     # El 2422281 sí se enriqueció con título y registro del detalle.
     assert by_id["kamernet-2422281"].registration is True
+
+
+def test_build_fallback_detail_url_extracts_numeric_id() -> None:
+    assert (
+        build_fallback_detail_url("kamernet-2374454")
+        == "https://kamernet.nl/en/for-rent/room-nl/listing/room-2374454"
+    )
+    assert build_fallback_detail_url("mock-1") is None
+
+
+def test_parse_availability_response_handles_active_inactive_and_errors() -> None:
+    assert parse_availability_response(404, "not found").available is False
+    assert parse_availability_response(410, "gone").available is False
+    assert parse_availability_response(500, "server error").available is None
+    no_data = parse_availability_response(200, "<html>no next data</html>")
+    assert no_data.available is None
+
+    null_details_html = (
+        '<script id="__NEXT_DATA__" type="application/json">'
+        '{"props":{"pageProps":{"hasError404":false,"targetPageProps":{"listingDetails":null}}}}'
+        "</script>"
+    )
+    assert parse_availability_response(200, null_details_html).available is False
+
+    inactive_html = (
+        '<script id="__NEXT_DATA__" type="application/json">'
+        '{"props":{"pageProps":{"targetPageProps":{"listingDetails":{"isActive":false}}}}}'
+        "</script>"
+    )
+    assert parse_availability_response(200, inactive_html).available is False
+
+    active_html = (
+        '<script id="__NEXT_DATA__" type="application/json">'
+        '{"props":{"pageProps":{"targetPageProps":{"listingDetails":{'
+        '"listingId":2342113,"listingTypeId":1,"englishTitle":" Quiet room ",'
+        '"computedCityName":"Den Haag","citySlug":"den-haag",'
+        '"streetSlug":"soesterbergstraat","totalRentalPrice":650,'
+        '"isActive":true,"isBlocked":false}}}}}'
+        "</script>"
+    )
+    active = parse_availability_response(200, active_html)
+    assert active.available is True
+    assert active.title == "Quiet room"
+    assert active.city == "Den Haag"
+    assert active.price == 650.0
+    assert active.property_type == "room"
+    assert (
+        active.url
+        == "https://kamernet.nl/en/for-rent/room-den-haag/soesterbergstraat/room-2342113"
+    )
+
+
+def test_kamernet_scraper_check_availability_legacy_and_errors() -> None:
+    active_html = (
+        '<script id="__NEXT_DATA__" type="application/json">'
+        '{"props":{"pageProps":{"targetPageProps":{"listingDetails":{'
+        '"listingId":2342113,"listingTypeId":1,"englishTitle":"Quiet room",'
+        '"computedCityName":"Den Haag","citySlug":"den-haag",'
+        '"streetSlug":"soesterbergstraat","totalRentalPrice":650,'
+        '"isActive":true,"isBlocked":false}}}}}'
+        "</script>"
+    )
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.path.endswith("/room-2374454"):
+            return httpx.Response(404, text="Not Found")
+        if request.url.path.endswith("/room-2342113"):
+            return httpx.Response(200, text=active_html)
+        if request.url.path.endswith("/room-2422302"):
+            return httpx.Response(503, text="Service Unavailable")
+        return httpx.Response(404)
+
+    items = {
+        "kamernet-2374454": {"status": "unreviewed"},  # legada sin URL
+        "kamernet-2342113": {"status": "unreviewed"},  # legada aún viva
+        "kamernet-2422302": {
+            "status": "pending",
+            "url": "https://kamernet.nl/en/for-rent/room-delft/phoenixstraat/room-2422302",
+        },
+        "other-1": {"status": "unreviewed"},  # de otro portal, se ignora
+    }
+
+    with httpx.Client(transport=httpx.MockTransport(handler)) as client:
+        scraper = KamernetScraper(client=client)
+        results = scraper.check_availability(items)
+
+    assert set(results) == {
+        "kamernet-2374454",
+        "kamernet-2342113",
+        "kamernet-2422302",
+    }
+    assert results["kamernet-2374454"].available is False
+    assert results["kamernet-2342113"].available is True
+    assert results["kamernet-2342113"].title == "Quiet room"
+    assert results["kamernet-2422302"].available is None

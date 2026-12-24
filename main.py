@@ -6,22 +6,30 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+import httpx
 import yaml
 from dotenv import load_dotenv
 
 from filters import FilterConfig, filter_listings
 from notifier import (
-    format_daily_digest,
+    MAX_REVIEW_CARDS,
+    TelegramUpdatesResult,
+    build_digest_messages,
+    build_listing_keyboard,
+    format_help_message,
+    format_stored_listing_card,
     notify_listings,
     process_telegram_updates,
     resolve_telegram_credentials,
     send_telegram_message,
+    sync_telegram_keyboards,
 )
 from scrapers.base import BaseScraper, Listing
 from scrapers.kamernet import KamernetScraper
 from scrapers.mock import MockScraper
 from storage import (
     DEFAULT_SEEN_PATH,
+    SeenState,
     filter_new_listings,
     load_state,
     save_state,
@@ -74,6 +82,96 @@ def collect_listings(scrapers: list[BaseScraper]) -> list[Listing]:
     return all_listings
 
 
+def prune_unavailable_items(
+    state: SeenState,
+    scrapers: list[BaseScraper],
+    *,
+    active_scraped_ids: set[str],
+) -> tuple[list[dict[str, Any]], bool]:
+    """Comprueba anuncios activos no vistos en este scrape y marca los caídos."""
+    active_items = state.get_active_items()
+    to_check = {
+        listing_id: entry
+        for listing_id, entry in active_items.items()
+        if listing_id not in active_scraped_ids
+    }
+    if not to_check:
+        return [], False
+
+    unavailable_ids: list[str] = []
+    metadata_changed = False
+
+    for scraper in scrapers:
+        try:
+            results = scraper.check_availability(to_check)
+        except Exception:
+            logger.warning(
+                "Error comprobando disponibilidad en scraper '%s'.",
+                scraper.name,
+                exc_info=True,
+            )
+            continue
+
+        for listing_id, check in results.items():
+            if check.available is False:
+                unavailable_ids.append(listing_id)
+            elif check.available is True:
+                if state.backfill_metadata(
+                    listing_id,
+                    title=check.title,
+                    city=check.city,
+                    price=check.price,
+                    property_type=check.property_type,
+                    url=check.url,
+                ):
+                    metadata_changed = True
+
+    removed = state.mark_unavailable(unavailable_ids)
+    return removed, metadata_changed or bool(removed)
+
+
+def _send_review_cards(
+    unreviewed: list[dict[str, Any]],
+    bot_token: str,
+    chat_id: str,
+    *,
+    max_cards: int = MAX_REVIEW_CARDS,
+) -> None:
+    """Envía tarjetas individuales con botones para revisar anuncios uno por uno."""
+    if not unreviewed:
+        send_telegram_message(
+            "✅ No tienes anuncios sin revisar.",
+            bot_token,
+            chat_id,
+            disable_web_page_preview=True,
+        )
+        return
+
+    batch = unreviewed[:max_cards]
+    with httpx.Client(timeout=10.0) as client:
+        for entry in batch:
+            listing_id = str(entry.get("id") or "")
+            card = format_stored_listing_card(entry)
+            keyboard = build_listing_keyboard(listing_id) if listing_id else None
+            send_telegram_message(
+                card,
+                bot_token,
+                chat_id,
+                reply_markup=keyboard,
+                client=client,
+            )
+        remaining = len(unreviewed) - len(batch)
+        if remaining > 0:
+            send_telegram_message(
+                f"ℹ️ Quedan <b>{remaining}</b> anuncios más sin revisar. "
+                "Vuelve a enviar /revisar cuando termines con esta tanda.",
+                bot_token,
+                chat_id,
+                disable_web_page_preview=True,
+                client=client,
+            )
+
+
 def run(
     config_path: Path = DEFAULT_CONFIG_PATH,
     seen_path: Path = DEFAULT_SEEN_PATH,
@@ -88,7 +186,7 @@ def run(
     filter_config = FilterConfig.from_dict(raw_config)
     state = load_state(seen_path)
     state_dirty = False
-    digest_requested = False
+    updates = TelegramUpdatesResult(last_update_id=state.last_update_id)
 
     bot_token, chat_id = resolve_telegram_credentials()
     if not dry_run and bot_token and chat_id:
@@ -97,15 +195,72 @@ def run(
             if updates.last_update_id != state.last_update_id:
                 state.last_update_id = updates.last_update_id
                 state_dirty = True
-            for listing_id, new_status in updates.status_changes.items():
-                if state.set_status(listing_id, new_status):
+
+            bulk_dismiss_requested = False
+            bulk_dismissed_total = 0
+            for action in updates.actions:
+                if (
+                    action.kind == "status"
+                    and action.listing_id
+                    and action.status
+                    and state.set_status(action.listing_id, action.status)
+                ):
                     state_dirty = True
                     logger.info(
                         "Estado actualizado desde Telegram: %s -> %s",
-                        listing_id,
-                        new_status,
+                        action.listing_id,
+                        action.status,
                     )
-            digest_requested = updates.digest_requested
+                elif action.kind == "bulk_dismiss_unreviewed":
+                    bulk_dismiss_requested = True
+                    dismissed_ids = state.dismiss_all_unreviewed()
+                    if dismissed_ids:
+                        state_dirty = True
+                        bulk_dismissed_total += len(dismissed_ids)
+                        logger.info(
+                            "Descartados en bloque %d anuncios sin revisar.",
+                            len(dismissed_ids),
+                        )
+
+            if updates.actions:
+                item_statuses = {
+                    lid: str(entry.get("status") or "unreviewed")
+                    for lid, entry in state.items.items()
+                }
+                sync_telegram_keyboards(
+                    bot_token,
+                    chat_id,
+                    updates.actions,
+                    item_statuses,
+                )
+
+            if bulk_dismiss_requested:
+                notice = (
+                    f"🧹 Listo: se descartaron <b>{bulk_dismissed_total}</b> "
+                    "anuncios sin revisar."
+                    if bulk_dismissed_total > 0
+                    else "✅ No había anuncios sin revisar para descartar."
+                )
+                try:
+                    send_telegram_message(
+                        notice,
+                        bot_token,
+                        chat_id,
+                        disable_web_page_preview=True,
+                    )
+                except Exception:
+                    logger.exception("Error confirmando descarte en bloque.")
+
+            if updates.help_requested:
+                try:
+                    send_telegram_message(
+                        format_help_message(),
+                        bot_token,
+                        chat_id,
+                        disable_web_page_preview=True,
+                    )
+                except Exception:
+                    logger.exception("Error enviando ayuda a Telegram.")
         except Exception:
             logger.warning(
                 "No se pudieron procesar actualizaciones de Telegram.",
@@ -114,6 +269,8 @@ def run(
 
     scrapers = get_scrapers(raw_config, use_mock=use_mock)
     raw_listings = collect_listings(scrapers)
+    if state.backfill_from_listings(raw_listings):
+        state_dirty = True
     matched_listings = filter_listings(raw_listings, filter_config)
     new_listings = filter_new_listings(matched_listings, state.seen_ids)
 
@@ -158,21 +315,87 @@ def run(
         and state.last_digest_date != today_iso
     )
 
-    if (digest_requested or scheduled_due) and bot_token and chat_id:
-        digest_text = format_daily_digest(
+    needs_availability_check = (
+        scheduled_due
+        or updates.digest_requested
+        or updates.review_requested
+        or updates.cleanup_requested
+    )
+    removed_unavailable: list[dict[str, Any]] = []
+    if needs_availability_check:
+        scraped_ids = {listing.id for listing in raw_listings}
+        removed_unavailable, availability_changed = prune_unavailable_items(
+            state,
+            scrapers,
+            active_scraped_ids=scraped_ids,
+        )
+        if availability_changed:
+            state_dirty = True
+        if removed_unavailable:
+            logger.info(
+                "Se eliminaron %d anuncios que ya no están disponibles.",
+                len(removed_unavailable),
+            )
+
+    if updates.cleanup_requested and bot_token and chat_id:
+        pending_count = len(state.get_by_status("pending"))
+        unreviewed_count = len(state.get_by_status("unreviewed"))
+        cleanup_msg = (
+            f"🧹 Limpieza lista: se eliminaron <b>{len(removed_unavailable)}</b> "
+            f"anuncios no disponibles.\n"
+            f"Activos: <b>{pending_count}</b> pendientes y "
+            f"<b>{unreviewed_count}</b> sin revisar."
+        )
+        try:
+            send_telegram_message(
+                cleanup_msg,
+                bot_token,
+                chat_id,
+                disable_web_page_preview=True,
+            )
+        except Exception:
+            logger.exception("Error enviando resultado de /limpiar a Telegram.")
+
+    if (updates.digest_requested or scheduled_due) and bot_token and chat_id:
+        digest_messages = build_digest_messages(
             state.get_by_status("pending"),
             state.get_by_status("unreviewed"),
-            include_empty_notice=digest_requested,
+            include_empty_notice=updates.digest_requested,
+            removed_unavailable=removed_unavailable,
         )
-        if digest_text is not None:
+        digest_sent_ok = True
+        if digest_messages:
             try:
-                send_telegram_message(digest_text, bot_token, chat_id)
-                logger.info("Resumen diario enviado a Telegram.")
+                with httpx.Client(timeout=10.0) as client:
+                    for digest_msg in digest_messages:
+                        send_telegram_message(
+                            digest_msg.text,
+                            bot_token,
+                            chat_id,
+                            reply_markup=digest_msg.reply_markup,
+                            disable_web_page_preview=True,
+                            client=client,
+                        )
+                logger.info(
+                    "Resumen interactivo enviado a Telegram (%d mensajes).",
+                    len(digest_messages),
+                )
             except Exception:
+                digest_sent_ok = False
                 logger.exception("Error enviando resumen diario a Telegram.")
-        if scheduled_due:
+        if scheduled_due and digest_sent_ok:
             state.last_digest_date = today_iso
             state_dirty = True
+
+    if updates.review_requested and bot_token and chat_id:
+        try:
+            _send_review_cards(
+                state.get_by_status("unreviewed"),
+                bot_token,
+                chat_id,
+            )
+        except Exception:
+            logger.exception("Error enviando tarjetas de /revisar a Telegram.")
 
     if state_dirty:
         save_state(state, seen_path)

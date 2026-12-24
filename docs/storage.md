@@ -2,25 +2,31 @@
 
 ## 1. Propósito
 
-Gestiona el historial persistente de anuncios ya notificados en `seen.json` para garantizar que el bot *one-shot* no envíe alertas duplicadas en ejecuciones sucesivas (por ejemplo, cada 15 minutos en GitHub Actions).
+Gestiona el estado persistido en `seen.json` para evitar alertas duplicadas entre ejecuciones de GitHub Actions, guardar el estado de revisión de cada anuncio, registrar el progreso de actualizaciones de Telegram (`last_update_id`) y controlar el envío diario del resumen (`last_digest_date`).
 
 ## 2. Flujo de datos
 
-- **Entrada:** Ruta al archivo JSON (`seen.json`), lista de `Listing` filtrados y conjunto de IDs vistos (`set[str]`).
+- **Entrada:** Ruta a `seen.json`, listas de `Listing` filtrados, cambios de estado recibidos de Telegram y resultados de disponibilidad de los scrapers.
 - **Transformación:**
-  - `load_seen()` lee el JSON del disco y lo convierte en un `set[str]` para búsquedas en O(1).
-  - `filter_new_listings()` descarta anuncios cuyo `id` ya está en `seen_ids` o repetido dentro del mismo lote.
-  - `save_seen()` serializa el conjunto actualizado como lista JSON ordenada alfabéticamente.
-- **Salida:** Lista de anuncios genuinamente nuevos (`list[Listing]`) y archivo `seen.json` actualizado en disco.
+  - `load_state()` lee el JSON del disco (migrando listas legadas de IDs automáticamente).
+  - `filter_new_listings()` excluye anuncios ya registrados o repetidos en el mismo lote.
+  - Los métodos de `SeenState` actualizan estados individuales, descartan en bloque anuncios sin revisar, marcan anuncios caídos como `unavailable` y completan metadatos faltantes.
+- **Salida:** `SeenState` actualizado y serializado de forma ordenada en `seen.json`.
 
 ## 3. Desglose de clases y funciones
 
-- **`SeenState` (`load_state` / `save_state`)**: almacena en `seen.json` un objeto JSON con `last_update_id`, `last_digest_date` y un diccionario `items` donde cada anuncio guarda su estado (`unreviewed`, `pending` o `dismissed`) y metadatos básicos (`title`, `city`, `price`, `url`) para el resumen diario. Si detecta el formato legado (lista simple de IDs), lo migra automáticamente en memoria.
-- **`load_seen(path)`**: envoltorio sobre `load_state(path).seen_ids` para obtener el conjunto de IDs ya vistos en O(1).
-- **`save_seen(seen_ids, path)`**: crea directorios padre si no existen y ordena los IDs (`sorted(seen_ids)`) con indentación y salto de línea final. Ordenar la salida produce diffs limpios y predecibles en Git.
-- **`filter_new_listings(listings, seen_ids)`**: además de consultar `seen_ids`, mantiene un `batch_ids` temporal para deduplicar si un mismo portal devuelve dos veces el mismo anuncio en la misma ejecución.
+- **Estados válidos (`ListingStatus`)**: `unreviewed`, `pending`, `dismissed` y `unavailable`. Los anuncios activos en el resumen son solo `unreviewed` y `pending` (`ACTIVE_STATUSES`). Marcar un anuncio retirado como `unavailable` (en lugar de borrar la clave) lo elimina de los resúmenes y a la vez evita volver a notificarlo si el portal tiene un parpadeo.
+- **`SeenState`**:
+  - `record_listings(listings)`: guarda anuncios nuevos como `unreviewed` junto con `title`, `city`, `price`, `property_type` y `url`.
+  - `backfill_metadata(...)` y `backfill_from_listings(listings)`: rellenan campos vacíos en entradas antiguas (por ejemplo, migradas desde el formato de lista que aparecían como `(?, ?)`).
+  - `set_status(listing_id, status)`: cambia el estado de un anuncio individual y devuelve `True` solo si hubo cambio.
+  - `get_active_items()`: devuelve las entradas en estado `pending` o `unreviewed` para verificar disponibilidad.
+  - `dismiss_all_unreviewed()`: cambia a `dismissed` todos los anuncios en `unreviewed` sin tocar los `pending`.
+  - `mark_unavailable(listing_ids)`: pasa a `unavailable` los anuncios activos caídos y devuelve sus metadatos junto con `previous_status` para informar en Telegram si alguno estaba en `pending`.
+- **`load_state()` / `save_state()`**: leen y escriben `seen.json` con claves ordenadas para producir diffs limpios en Git.
+- **`load_seen()` / `save_seen()` / `filter_new_listings()`**: utilidades de compatibilidad y deduplicación en `O(1)`.
 
 ## 4. Posibles puntos de fallo
 
-- **`seen.json` corrupto manualmente o tras un conflicto de merge en Git**: `json.loads` lanzará `JSONDecodeError` o `load_seen` lanzará `ValueError`. Para depurar, inspeccionar `seen.json` y verificar que sea un array JSON válido de strings (`["id-1", "id-2"]`).
-- **Permisos de escritura en CI**: si el entorno no tiene permisos sobre la ruta indicada con `--seen-file`, `save_seen()` fallará con `PermissionError`.
+- **`seen.json` corrupto o conflicto de merge en Git**: `json.loads` lanzará `JSONDecodeError` o `load_state` lanzará `ValueError`. Como GitHub Actions modifica `seen.json` en remoto, conviene hacer `git pull` antes de subir cambios locales.
+- **Permisos de escritura en CI**: si el workflow no tiene `contents: write`, el commit automático de `seen.json` fallará y los cambios de estado no persistirán.

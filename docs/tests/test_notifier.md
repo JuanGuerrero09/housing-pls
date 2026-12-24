@@ -2,20 +2,24 @@
 
 ## 1. Propósito
 
-Verifica de forma 100 % offline la generación de botones inline, el formateo del resumen diario y el procesamiento de actualizaciones de Telegram (`getUpdates` + `answerCallbackQuery`) en `notifier.py`.
+Verifica de forma 100 % offline los botones inline, los resúmenes interactivos paginados, las tarjetas de `/revisar`, el procesamiento de `getUpdates` y la actualización en sitio de teclados (`editMessageReplyMarkup`) en `notifier.py`.
 
 ## 2. Flujo de datos
 
-- **Entrada:** Respuestas simuladas de la API de Telegram mediante `httpx.MockTransport` y listas sintéticas de anuncios pendientes/sin revisar.
-- **Transformación:** Invoca `build_listing_keyboard()`, `format_daily_digest()` y `process_telegram_updates()`.
-- **Salida:** Aserciones verificando `callback_data`, agrupación por estado, seguridad por `chat_id` y detección del comando `/pendientes`.
+- **Entrada:** Respuestas simuladas de la API de Telegram vía `httpx.MockTransport` y listas sintéticas de anuncios `pending`, `unreviewed` y `removed_unavailable`.
+- **Transformación:** Invoca `build_listing_keyboard()`, `format_daily_digest()`, `build_digest_messages()`, `build_updated_keyboard()`, `sync_telegram_keyboards()`, `format_stored_listing_card()` y `process_telegram_updates()`.
+- **Salida:** Aserciones sobre `callback_data`, troceo en bloques, botón de descarte masivo, orden de acciones, filtrado por `chat_id` y peticiones a `editMessageReplyMarkup`.
 
 ## 3. Desglose de clases y funciones
 
-- **`test_build_listing_keyboard_has_three_status_buttons`**: comprueba que se generen exactamente las acciones `dismissed`, `pending` y `unreviewed`.
-- **`test_format_daily_digest_groups_pending_and_unreviewed`**: valida el caso vacío (`None` vs. mensaje explícito cuando se pide con `/pendientes`) y el formato HTML con enlaces.
-- **`test_process_telegram_updates_handles_callbacks_and_command`**: confirma que el `offset` avanza a `102`, que se ignoran clics provenientes de otro `chat_id`, que se responde `answerCallbackQuery` y que `/pendientes` activa `digest_requested`.
+- **`test_build_listing_keyboard_has_three_status_buttons`**: comprueba los 3 botones de estado en alertas individuales.
+- **`test_format_daily_digest_groups_pending_and_unreviewed`**: valida el resumen de texto clásico y el aviso vacío opcional.
+- **`test_process_telegram_updates_handles_callbacks_and_command`**: verifica avance de `offset`, rechazo de otro `chat_id`, `answerCallbackQuery` y detección de `/pendientes`.
+- **`test_build_digest_messages_chunks_and_attaches_individual_buttons`**: comprueba división en bloques, botones individuales por fila, botón `bulk:dismiss_unreviewed` en el último bloque y aviso de pendientes desaparecidos.
+- **`test_process_telegram_updates_parses_bulk_and_new_commands`**: valida orden cronológico de `actions` y comandos `/revisar@Bot`, `/limpiar` y `/ayuda`.
+- **`test_build_updated_keyboard_and_sync_telegram_keyboards`**: comprueba la transformación de filas tras descartar o pasar a pendiente y la llamada HTTP a `/editMessageReplyMarkup`.
+- **`test_format_stored_listing_card_handles_complete_and_minimal_entries`**: asegura que `/revisar` formatea tanto entradas completas como legadas mínimas.
 
 ## 4. Posibles puntos de fallo
 
-- **Cambios en el formato de `callback_data`**: si se cambia el prefijo `status:<estado>:<id>`, actualizar tanto `notifier.py` como este test.
+- **Cambios en prefijos de `callback_data`**: cualquier cambio en `status:<estado>:<id>` o `bulk:dismiss_unreviewed` debe reflejarse en `notifier.py` y en estos tests.

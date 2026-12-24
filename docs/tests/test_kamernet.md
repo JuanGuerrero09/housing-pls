@@ -2,24 +2,25 @@
 
 ## 1. Propósito
 
-Valida de forma 100 % offline la lógica de extracción, normalización y enriquecimiento selectivo de `scrapers/kamernet.py`, usando fixtures HTML locales y `httpx.MockTransport`.
+Valida de forma 100 % offline la extracción, normalización, enriquecimiento selectivo y verificación de disponibilidad en `scrapers/kamernet.py`, usando fixtures HTML locales y `httpx.MockTransport`.
 
 ## 2. Flujo de datos
 
-- **Entrada:**
-  - `tests/fixtures/kamernet_search.html` (página de búsqueda SSR simulada con `listings` y `topAdListings`).
-  - `tests/fixtures/kamernet_detail.html` (página de detalle SSR simulada con `isRegistrationAllowed`, `candidateGenderId=2` y `desiredTenantLanguagesSpokenID=[1]`).
-- **Transformación:** Ejecuta los parsers puros y `KamernetScraper.fetch_listings()` contra un `httpx.Client` respaldado por `httpx.MockTransport`.
-- **Salida:** Aserciones verificando slugs, URLs construidas, descarte de apartamentos, inyección de etiquetas de género/idioma compatibles con `filters.py`, y tolerancia a errores HTTP 500 en páginas de detalle.
+- **Entrada:** `tests/fixtures/kamernet_search.html`, `tests/fixtures/kamernet_detail.html` y respuestas HTTP/SSR simuladas (activas, `404`, `410`, `503`, `listingDetails: null`, `isActive: false`).
+- **Transformación:** Ejecuta los parsers puros y los métodos `fetch_listings()` y `check_availability()` de `KamernetScraper` sobre un cliente `httpx.MockTransport`.
+- **Salida:** Aserciones sobre slugs, URLs, filtrado por candidatos, tolerancia a errores HTTP y detección de anuncios retirados (incluyendo IDs legados sin URL).
 
 ## 3. Desglose de clases y funciones
 
-- **`test_city_to_slug_normalizes_aliases_and_spaces`**: comprueba mapeo de `The Hague` -> `den-haag` y ciudades con espacios.
-- **`test_parse_search_html_merges_listings_and_top_ads`**: asegura que se lean tanto `listings` como `topAdListings`.
-- **`test_summary_to_listing_skips_apartments_and_maps_room_and_studio`**: comprueba el descarte de `listingType == 2` y el formato de URL de `room` y `studio`.
-- **`test_detail_enrichment_injects_gender_and_language_tags_for_filters`**: prueba la integración directa entre `KamernetScraper` y `filters.evaluate_listing()`.
-- **`test_kamernet_scraper_fetches_details_only_for_candidates`**: verifica que solo se solicitan detalles para anuncios en ciudad y presupuesto válidos, y que un error HTTP `500` en un detalle no rompe la ejecución.
+- **`test_city_to_slug_normalizes_aliases_and_spaces`**: comprueba mapeos de ciudad como `The Hague` -> `den-haag`.
+- **`test_parse_search_html_merges_listings_and_top_ads`**: asegura la lectura combinada de `listings` y `topAdListings`.
+- **`test_summary_to_listing_skips_apartments_and_maps_room_and_studio`**: verifica descarte de `listingType == 2` y generación de URLs.
+- **`test_detail_enrichment_injects_gender_and_language_tags_for_filters`**: prueba la integración entre el detalle de Kamernet, el formateo de alertas y `filters.evaluate_listing()`.
+- **`test_kamernet_scraper_fetches_details_only_for_candidates`**: comprueba el enriquecimiento selectivo y la caída al resumen ante un HTTP `500`.
+- **`test_build_fallback_detail_url_extracts_numeric_id`**: valida la URL de respaldo para entradas antiguas sin URL.
+- **`test_parse_availability_response_handles_active_inactive_and_errors`**: verifica respuestas `404`/`410`, `500`, HTML sin `__NEXT_DATA__`, `listingDetails: null`, `isActive: false` y extracción de metadatos en anuncios activos.
+- **`test_kamernet_scraper_check_availability_legacy_and_errors`**: prueba `check_availability()` en lote con entradas legadas, errores `503` e IDs de otros portales.
 
 ## 4. Posibles puntos de fallo
 
-- **Desfase entre fixtures y Kamernet real**: si Kamernet cambia su esquema JSON en producción, estos tests seguirán pasando hasta que se actualicen los fixtures locales con una muestra real actualizada.
+- **Desfase entre fixtures y Kamernet real**: si Kamernet cambia el esquema de `__NEXT_DATA__` en producción, estos tests seguirán pasando hasta actualizar los fixtures con HTML real.

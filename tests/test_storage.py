@@ -96,3 +96,48 @@ def test_seen_state_records_updates_and_persists_statuses(tmp_path: Path) -> Non
     assert [item["id"] for item in reloaded.get_by_status("pending")] == ["id-1"]
     assert [item["id"] for item in reloaded.get_by_status("dismissed")] == ["id-2"]
     assert reloaded.get_by_status("unreviewed") == []
+
+
+def test_seen_state_marks_unavailable_and_excludes_from_active(tmp_path: Path) -> None:
+    seen_file = tmp_path / "seen.json"
+    state = SeenState()
+    state.record_listings(
+        [_make_listing("id-1"), _make_listing("id-2"), _make_listing("id-3")]
+    )
+    state.set_status("id-1", "pending")
+    state.set_status("id-3", "dismissed")
+
+    removed = state.mark_unavailable(["id-1", "id-2", "id-3", "id-missing"])
+    assert [item["id"] for item in removed] == ["id-1", "id-2"]
+    assert removed[0]["previous_status"] == "pending"
+    assert removed[1]["previous_status"] == "unreviewed"
+    assert state.get_active_items() == {}
+    assert state.items["id-3"]["status"] == "dismissed"
+
+    save_state(state, seen_file)
+    reloaded = load_state(seen_file)
+    assert reloaded.items["id-1"]["status"] == "unavailable"
+    assert reloaded.items["id-2"]["status"] == "unavailable"
+    assert reloaded.seen_ids == {"id-1", "id-2", "id-3"}
+
+
+def test_seen_state_dismiss_all_unreviewed_preserves_pending() -> None:
+    state = SeenState()
+    state.record_listings([_make_listing("id-1"), _make_listing("id-2")])
+    state.set_status("id-1", "pending")
+
+    dismissed = state.dismiss_all_unreviewed()
+    assert dismissed == ["id-2"]
+    assert state.items["id-1"]["status"] == "pending"
+    assert state.items["id-2"]["status"] == "dismissed"
+
+
+def test_seen_state_backfill_metadata_repairs_legacy_entries() -> None:
+    state = SeenState(items={"id-1": {"status": "unreviewed"}})
+    assert state.backfill_from_listings([_make_listing("id-1")]) is True
+    assert state.items["id-1"]["title"] == "Listing id-1"
+    assert state.items["id-1"]["city"] == "Delft"
+    assert state.items["id-1"]["price"] == 600.0
+    assert state.items["id-1"]["url"] == "https://example.com/id-1"
+    # Una segunda llamada con datos ya completos no marca cambios.
+    assert state.backfill_from_listings([_make_listing("id-1")]) is False

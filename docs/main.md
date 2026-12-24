@@ -2,26 +2,29 @@
 
 ## 1. Propósito
 
-Es el punto de entrada *one-shot* del bot. Orquesta de forma secuencial la carga de variables de entorno y `config.yaml`, la ejecución de los scrapers registrados, el filtrado de anuncios, la deduplicación contra `seen.json`, el envío de alertas (o impresión en `--dry-run`) y la actualización del historial.
+Es el punto de entrada one-shot del bot. Coordina en secuencia la lectura de configuración y estado, la aplicación de acciones recibidas desde Telegram, el scraping y filtrado de anuncios nuevos, la limpieza de anuncios que dejaron de estar disponibles y el envío de resúmenes o tarjetas interactivas.
 
 ## 2. Flujo de datos
 
-1. Carga `.env` (`load_dotenv()`), lee `config.yaml` (`load_config()`) y carga `SeenState` desde `seen.json` (`load_state()`).
-2. Si no está en `--dry-run`, consulta `process_telegram_updates()` para aplicar clics de botones inline (`dismissed` / `pending` / `unreviewed`) y detectar `/pendientes`.
-3. Construye `FilterConfig`, ejecuta los scrapers de `get_scrapers()`, filtra con `filter_listings()` y descarta los ya vistos con `filter_new_listings()`.
-4. Envía solo los anuncios nuevos mediante `notify_listings()` (con botones inline) y los registra como `unreviewed`.
-5. Si corresponde el resumen diario (`daily_digest.enabled` y hora UTC >= `hour_utc` una vez al día) o el usuario pidió `/pendientes`, envía un único resumen HTML.
-6. Guarda `seen.json` con `save_state()` si hubo cambios.
+1. Carga `.env`, `config.yaml` y `seen.json` (`load_state()`).
+2. Si no está en `--dry-run`, lee `process_telegram_updates()` y aplica `updates.actions` en orden cronológico (cambios de estado individuales y `bulk_dismiss_unreviewed`). De este modo, si el usuario marca un anuncio como `pending` y luego pulsa "Descartar todos sin revisar" en la misma tanda, el anuncio pendiente se conserva intacto.
+3. Actualiza los teclados inline de los mensajes tocados (`sync_telegram_keyboards()`), confirma cualquier descarte masivo y responde a `/ayuda` si fue pedido.
+4. Ejecuta los scrapers (`collect_listings()`), rellena gratis metadatos faltantes en `seen.json` usando los anuncios scrapeados, filtra y notifica los anuncios nuevos.
+5. Cuando toca el resumen diario o el usuario envió `/pendientes`, `/revisar` o `/limpiar`, ejecuta `prune_unavailable_items()` sobre los anuncios activos que no aparecieron en el scrape actual (evitando peticiones extra en las ejecuciones normales cada 20 minutos).
+6. Responde a `/limpiar`, envía el resumen interactivo en bloques (`build_digest_messages()`) marcando `last_digest_date` solo si el envío fue exitoso, y atiende `/revisar` enviando hasta 10 tarjetas individuales.
+7. Persiste `seen.json` solo si hubo cambios.
 
 ## 3. Desglose de clases y funciones
 
-- **`load_config(path)`**: usa `yaml.safe_load` y valida que el documento raíz sea un `dict`.
-- **`get_scrapers(config, use_mock)`**: punto único de registro de scrapers activos. Por defecto instancia `KamernetScraper` con las ciudades y topes de precio de `config.yaml`; con `--mock` devuelve `[MockScraper()]` para pruebas offline.
-- **`collect_listings(scrapers)`**: ejecuta cada scraper dentro de un `try/except` independiente para que el fallo de un portal no impida procesar los demás.
-- **`run(config_path, seen_path, dry_run, use_mock)`**: contiene toda la lógica de orquestación desacoplada de `argparse`, lo que facilita probarla programáticamente.
-- **`parse_args()` y `main()`**: configuran la interfaz CLI (`--dry-run`, `--mock`, `--config`, `--seen-file`) y el formato de logs.
+- **`load_config(path)`**: carga y valida `config.yaml` como diccionario.
+- **`get_scrapers(config, use_mock)`**: instancia `KamernetScraper` con ciudades y precios máximos, o `MockScraper` con `--mock`.
+- **`collect_listings(scrapers)`**: aísla errores por scraper para que un portal caído no bloquee el resto.
+- **`prune_unavailable_items(state, scrapers, active_scraped_ids)`**: evita peticiones HTTP para anuncios ya confirmados en el scrape actual, verifica el resto contra cada scraper, repara metadatos de entradas legadas aún vivas y pasa los caídos a `unavailable`.
+- **`_send_review_cards(...)`**: envía en lotes controlados (`MAX_REVIEW_CARDS = 10`) las tarjetas individuales de anuncios `unreviewed` al recibir `/revisar`.
+- **`run(...)`, `parse_args()` y `main()`**: orquestación desacoplada de la CLI (`--dry-run`, `--mock`, `--config`, `--seen-file`).
 
 ## 4. Posibles puntos de fallo
 
-- **`config.yaml` ausente o con sintaxis YAML inválida**: lanzará `FileNotFoundError`, `yaml.YAMLError` o `ValueError`. Verificar la ruta con `--config` y la indentación del archivo.
-- **Fallo de red o credenciales al ejecutar sin `--dry-run`**: si faltan `TELEGRAM_BOT_TOKEN` o `TELEGRAM_CHAT_ID` y hay anuncios nuevos, `notify_listings()` lanzará `ValueError` y `seen.json` no se modificará para evitar perder alertas.
+- **`config.yaml` ausente o mal formateado**: falla temprano con `FileNotFoundError`, `yaml.YAMLError` o `ValueError`.
+- **Fallo puntual de Telegram al enviar el resumen diario**: `digest_sent_ok` queda en `False` y no se actualiza `last_digest_date`, de modo que el resumen se reintenta automáticamente en la siguiente ejecución.
+- **Error temporal de Kamernet durante la limpieza**: `check_availability()` devuelve `available=None` ante `5xx` o timeouts, evitando eliminar anuncios que en realidad siguen activos.
