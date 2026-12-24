@@ -14,6 +14,13 @@ budgets:
   studio:
     max_price: 1000
     require_registration: true
+  apartment:
+    max_price: 2400
+    require_registration: false
+    # Apartamentos completos para compartir con amigos (2 hab. <= 1700, 3+ hab. <= 2400)
+    max_price_by_bedrooms:
+      2: 1700
+      3: 2400
 
 target_move_in:
   # Ventana objetivo: inicios o mediados de febrero

@@ -4,7 +4,7 @@ from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from typing import Any, Literal
 
-PropertyType = Literal["room", "studio"]
+PropertyType = Literal["room", "studio", "apartment"]
 
 
 @dataclass(frozen=True, slots=True)
@@ -31,11 +31,14 @@ class Listing:
     url: str
     source: str
     available_from: str | None = None
+    available_until: str | None = None
     registration: bool | None = None
     description: str = ""
     latitude: float | None = None
     longitude: float | None = None
     published_at: str | None = None
+    bedrooms: int | None = None
+    furnished: str | None = None
 
 
 class BaseScraper(ABC):

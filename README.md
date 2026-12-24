@@ -50,6 +50,8 @@ The default schedule (`*/20 6-22 * * *`, every 20 minutes from 07:00 to 23:59 CE
 
 - Every new listing includes 3 inline buttons: **Descartar**, **Pendiente**, and **Revisar luego**.
 - Button clicks are processed on the next scheduled run, saved in `seen.json`, and reflected visually on the original Telegram message buttons.
+- Report cards sent via `report_helper.py` include a **✅ Leído (borrar)** button (`delete:msg`) that removes the message via `deleteMessage` on the next run (or collapses it to `✅ Leído` if older than 48 hours).
+- Budgets in `config.yaml` support `room`, `studio` (with mandatory registration), and `apartment` with per-bedroom caps (`max_price_by_bedrooms`, e.g., 2BR <= €1700, 3+BR <= €2400).
 - Before sending a summary or running `/pendientes`, `/revisar`, or `/limpiar`, the bot checks Kamernet for active listings not seen in the current scrape, marks removed/404 ones as `unavailable` (so they stop appearing), and repairs missing metadata on older entries.
 - The daily summary (sent after `daily_digest.hour_utc`, default `18` UTC) and `/pendientes` split listings into compact chunks with individual inline buttons per item plus a **Descartar todos sin revisar** button.
 - Available bot commands:

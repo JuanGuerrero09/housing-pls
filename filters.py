@@ -32,6 +32,29 @@ class BudgetRule:
 
     max_price: float
     require_registration: bool = False
+    max_price_by_bedrooms: tuple[tuple[int, float], ...] = ()
+
+    def resolve_max_price(
+        self, bedrooms: int | None
+    ) -> tuple[float | None, str | None]:
+        """Devuelve (precio_máximo, motivo_rechazo) aplicando topes por dormitorios."""
+        if not self.max_price_by_bedrooms:
+            return self.max_price, None
+        if bedrooms is None:
+            return None, "bedrooms_unknown"
+
+        tiers = dict(self.max_price_by_bedrooms)
+        min_bedrooms = min(tiers)
+        max_bedrooms = max(tiers)
+        if bedrooms < min_bedrooms:
+            return None, f"bedrooms_too_few:{bedrooms}<{min_bedrooms}"
+        if bedrooms in tiers:
+            return tiers[bedrooms], None
+        if bedrooms > max_bedrooms:
+            return tiers[max_bedrooms], None
+
+        lower_keys = [count for count in tiers if count <= bedrooms]
+        return tiers[max(lower_keys)], None
 
 
 @dataclass(frozen=True, slots=True)
@@ -98,12 +121,25 @@ class FilterConfig:
         raw_budgets = data.get("budgets", {})
         budgets: dict[str, BudgetRule] = {}
         for prop_type, rule_data in raw_budgets.items():
-            if isinstance(rule_data, dict) and "max_price" in rule_data:
+            if not isinstance(rule_data, dict):
+                continue
+            raw_by_bedrooms = rule_data.get("max_price_by_bedrooms") or {}
+            by_bedrooms_pairs: list[tuple[int, float]] = []
+            if isinstance(raw_by_bedrooms, dict):
+                for raw_count, raw_cap in raw_by_bedrooms.items():
+                    by_bedrooms_pairs.append((int(raw_count), float(raw_cap)))
+            by_bedrooms_tuple = tuple(sorted(by_bedrooms_pairs))
+
+            raw_max_price = rule_data.get("max_price")
+            if raw_max_price is None and by_bedrooms_tuple:
+                raw_max_price = max(cap for _, cap in by_bedrooms_tuple)
+            if raw_max_price is not None:
                 budgets[prop_type.strip().lower()] = BudgetRule(
-                    max_price=float(rule_data["max_price"]),
+                    max_price=float(raw_max_price),
                     require_registration=bool(
                         rule_data.get("require_registration", False)
                     ),
+                    max_price_by_bedrooms=by_bedrooms_tuple,
                 )
 
         if not budgets:
@@ -165,10 +201,16 @@ def evaluate_listing(
     if budget_rule is None:
         return False, f"unsupported_property_type:{listing.property_type}"
 
-    if listing.price <= 0 or listing.price > budget_rule.max_price:
+    effective_max_price, bedrooms_error = budget_rule.resolve_max_price(
+        listing.bedrooms
+    )
+    if bedrooms_error is not None or effective_max_price is None:
+        return False, bedrooms_error or "bedrooms_invalid"
+
+    if listing.price <= 0 or listing.price > effective_max_price:
         return (
             False,
-            f"price_out_of_budget:{listing.price}>{budget_rule.max_price}",
+            f"price_out_of_budget:{listing.price}>{effective_max_price}",
         )
 
     if listing.registration is False:

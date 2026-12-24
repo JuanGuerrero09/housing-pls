@@ -12,9 +12,9 @@ Define el contrato común entre cualquier portal inmobiliario y el núcleo del b
 
 ## 3. Desglose de clases y funciones
 
-- **`PropertyType` (`Literal["room", "studio"]`)**: restringe los tipos soportados para que las reglas de presupuesto diferenciadas (700 € para habitación frente a 1000 € con registro para estudio) sean explícitas.
+- **`PropertyType` (`Literal["room", "studio", "apartment"]`)**: restringe los tipos soportados para habitaciones, estudios y apartamentos completos.
 - **`AvailabilityResult` (`@dataclass(frozen=True, slots=True)`)**: representa el resultado de comprobar si un anuncio ya guardado sigue activo en su portal. Usa `available: bool | None` (`True` activo, `False` retirado, `None` indeterminado por error temporal) y campos opcionales (`title`, `city`, `price`, `property_type`, `url`) para completar metadatos faltantes en entradas antiguas.
-- **`Listing` (`@dataclass(frozen=True, slots=True)`)**: representación inmutable de un anuncio normalizado, con `registration: bool | None`, `description`, `latitude`/`longitude` y `published_at`.
+- **`Listing` (`@dataclass(frozen=True, slots=True)`)**: representación inmutable de un anuncio normalizado, con `registration: bool | None`, `description`, `latitude`/`longitude`, `published_at`, `available_until`, `bedrooms` y `furnished`.
 - **`BaseScraper` (`ABC`)**:
   - Define el atributo `name` para identificar el portal en los logs y en el prefijo del ID.
   - Exige implementar `fetch_listings() -> list[Listing]`.

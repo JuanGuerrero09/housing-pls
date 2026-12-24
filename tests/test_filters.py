@@ -182,3 +182,38 @@ def test_haversine_and_optional_max_distance_filter() -> None:
     assert not is_valid
     assert reason is not None
     assert reason.startswith("too_far:")
+
+
+def test_apartment_budget_by_bedrooms_rules(filter_config: FilterConfig) -> None:
+    def _apt(price: float, bedrooms: int | None) -> Listing:
+        return Listing(
+            id=f"apt-{price}-{bedrooms}",
+            title="Shared apartment in Delft",
+            price=price,
+            property_type="apartment",
+            city="Delft",
+            url="https://example.com/apt",
+            source="kamernet",
+            available_from="2027-02-01",
+            bedrooms=bedrooms,
+        )
+
+    assert matches_filters(_apt(1700.0, 2), filter_config)
+    assert matches_filters(_apt(2400.0, 3), filter_config)
+    assert matches_filters(_apt(2350.0, 4), filter_config)
+
+    ok_2_high, reason_2_high = evaluate_listing(_apt(1750.0, 2), filter_config)
+    assert not ok_2_high
+    assert reason_2_high == "price_out_of_budget:1750.0>1700.0"
+
+    ok_3_high, reason_3_high = evaluate_listing(_apt(2450.0, 3), filter_config)
+    assert not ok_3_high
+    assert reason_3_high == "price_out_of_budget:2450.0>2400.0"
+
+    ok_1br, reason_1br = evaluate_listing(_apt(1200.0, 1), filter_config)
+    assert not ok_1br
+    assert reason_1br == "bedrooms_too_few:1<2"
+
+    ok_unknown, reason_unknown = evaluate_listing(_apt(1600.0, None), filter_config)
+    assert not ok_unknown
+    assert reason_unknown == "bedrooms_unknown"

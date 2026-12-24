@@ -17,11 +17,26 @@ NEXT_DATA_RE = re.compile(
     re.DOTALL,
 )
 
-# Mapeo verificado en Kamernet: 1 = Room, 4 = Studio (2 = Apartment se descarta).
+# Mapeo verificado en Kamernet: 1 = Room, 2 = Apartment, 4 = Studio.
 LISTING_TYPE_MAP: dict[int, PropertyType] = {
     1: "room",
+    2: "apartment",
     4: "studio",
 }
+PROPERTY_TYPE_TO_CATEGORY: dict[PropertyType, int] = {
+    "room": 1,
+    "apartment": 2,
+    "studio": 4,
+}
+FURNISHING_MAP: dict[int, str] = {
+    1: "unfurnished",
+    2: "upholstered",
+    4: "furnished",
+}
+BEDROOMS_RE = re.compile(
+    r"\b(\d+)\s*(?:-|\s)*(?:bed\s*rooms?|bedrooms?|slaapkamers?)\b",
+    re.IGNORECASE,
+)
 
 # Aliases de ciudad hacia el slug oficial de Kamernet.
 CITY_SLUG_ALIASES: dict[str, str] = {
@@ -235,6 +250,37 @@ def _build_description_from_details(details: dict[str, Any]) -> str:
     return "\n".join(parts)
 
 
+def _extract_bedrooms(
+    details: dict[str, Any] | None,
+    title: str,
+    description: str,
+) -> int | None:
+    if details is not None:
+        raw_bedrooms = details.get("numOfBedrooms")
+        if isinstance(raw_bedrooms, int) and raw_bedrooms > 0:
+            return raw_bedrooms
+    match = BEDROOMS_RE.search(f"{title} {description}")
+    if match:
+        parsed = int(match.group(1))
+        if 1 <= parsed <= 10:
+            return parsed
+    return None
+
+
+def _extract_furnished(
+    summary: dict[str, Any] | None,
+    details: dict[str, Any] | None,
+) -> str | None:
+    raw_id = None
+    if details is not None:
+        raw_id = details.get("furnishingId")
+    if raw_id is None and summary is not None:
+        raw_id = summary.get("furnishingId")
+    if isinstance(raw_id, int):
+        return FURNISHING_MAP.get(raw_id)
+    return None
+
+
 def summary_to_listing(
     summary: dict[str, Any],
     *,
@@ -259,6 +305,7 @@ def summary_to_listing(
     prop_type = LISTING_TYPE_MAP[listing_type_id]
     url = _build_listing_url(prop_type, city_slug, street_slug, listing_id)
     available_from = _extract_iso_date(summary.get("availabilityStartDate"))
+    available_until = _extract_iso_date(summary.get("availabilityEndDate"))
 
     fallback_title = f"{prop_type.capitalize()} in {city}"
     if street:
@@ -270,6 +317,7 @@ def summary_to_listing(
     latitude: float | None = None
     longitude: float | None = None
     published_at: str | None = None
+    bedrooms: int | None = None
 
     if details is not None:
         raw_title = (
@@ -284,6 +332,9 @@ def summary_to_listing(
         detail_date = _extract_iso_date(details.get("availabilityStartDate"))
         if detail_date:
             available_from = detail_date
+        detail_end = _extract_iso_date(details.get("availabilityEndDate"))
+        if detail_end:
+            available_until = detail_end
         raw_lat = details.get("postalCodeLat")
         raw_lon = details.get("postalCodeLong")
         if isinstance(raw_lat, (int, float)) and isinstance(raw_lon, (int, float)):
@@ -293,6 +344,10 @@ def summary_to_listing(
         published_at = _extract_published_at(
             details.get("publishDate") or details.get("createDate")
         )
+        if prop_type == "apartment":
+            bedrooms = _extract_bedrooms(details, title, description)
+
+    furnished = _extract_furnished(summary, details)
 
     return Listing(
         id=f"kamernet-{listing_id}",
@@ -303,11 +358,14 @@ def summary_to_listing(
         url=url,
         source=source,
         available_from=available_from,
+        available_until=available_until,
         registration=registration,
         description=description,
         latitude=latitude,
         longitude=longitude,
         published_at=published_at,
+        bedrooms=bedrooms,
+        furnished=furnished,
     )
 
 
@@ -330,6 +388,18 @@ class KamernetScraper(BaseScraper):
         self.allowed_cities = {c.strip().lower() for c in self.cities if c.strip()}
         self.city_slugs = list(dict.fromkeys(city_to_slug(c) for c in self.cities))
         self.max_prices = max_prices or {"room": 700.0, "studio": 1000.0}
+        self.allowed_types: set[PropertyType] = {
+            prop_type
+            for prop_type in PROPERTY_TYPE_TO_CATEGORY
+            if prop_type in self.max_prices
+        } or {"room", "studio"}
+        self.search_categories = ",".join(
+            str(PROPERTY_TYPE_TO_CATEGORY[prop_type])
+            for prop_type in sorted(
+                self.allowed_types,
+                key=lambda item: PROPERTY_TYPE_TO_CATEGORY[item],
+            )
+        )
         self.fetch_details = fetch_details
         self.max_pages = max(1, max_pages)
         self.timeout = timeout
@@ -344,11 +414,14 @@ class KamernetScraper(BaseScraper):
         ):
             return False
 
+        prop_type = LISTING_TYPE_MAP[listing_type_id]
+        if prop_type not in self.allowed_types:
+            return False
+
         city = (summary.get("city") or "").strip().lower()
         if self.allowed_cities and city not in self.allowed_cities:
             return False
 
-        prop_type = LISTING_TYPE_MAP[listing_type_id]
         price_raw = summary.get("totalRentalPrice")
         max_price = self.max_prices.get(prop_type)
         if price_raw is None:
@@ -385,7 +458,7 @@ class KamernetScraper(BaseScraper):
                 for page_no in range(1, self.max_pages + 1):
                     params = {
                         "radius": 1,
-                        "searchCategories": "1,4",
+                        "searchCategories": self.search_categories,
                         "pageNo": page_no,
                     }
                     try:
@@ -415,6 +488,14 @@ class KamernetScraper(BaseScraper):
 
             listings: list[Listing] = []
             for summary in summaries_by_id.values():
+                listing_type_id = summary.get("listingType")
+                if (
+                    not isinstance(listing_type_id, int)
+                    or listing_type_id not in LISTING_TYPE_MAP
+                    or LISTING_TYPE_MAP[listing_type_id] not in self.allowed_types
+                ):
+                    continue
+
                 if not self._is_detail_candidate(summary):
                     base_listing = summary_to_listing(summary, source=self.name)
                     if base_listing is not None:
@@ -492,6 +573,137 @@ class KamernetScraper(BaseScraper):
                     )
                     results[listing_id] = AvailabilityResult(available=None)
             return results
+        finally:
+            if owns_client:
+                client.close()
+
+    def fetch_detail_snapshots(
+        self, items: dict[str, dict[str, Any]]
+    ) -> tuple[list[dict[str, Any]], list[str]]:
+        """Descarga detalles completos de entradas activas para el reporte diario."""
+        prefix = f"{self.name}-"
+        targets: list[tuple[str, dict[str, Any], str]] = []
+        for listing_id, entry in items.items():
+            if not listing_id.startswith(prefix):
+                continue
+            raw_url = entry.get("url")
+            url = (
+                raw_url.strip()
+                if isinstance(raw_url, str) and raw_url.strip().startswith("http")
+                else build_fallback_detail_url(listing_id)
+            )
+            if url:
+                targets.append((listing_id, entry, url))
+
+        if not targets:
+            return [], []
+
+        owns_client = self._external_client is None
+        client = (
+            httpx.Client(
+                headers=DEFAULT_HEADERS,
+                follow_redirects=True,
+                timeout=self.timeout,
+            )
+            if owns_client
+            else self._external_client
+        )
+
+        snapshots: list[dict[str, Any]] = []
+        unavailable_ids: list[str] = []
+        try:
+            for listing_id, entry, url in targets:
+                try:
+                    response = client.get(url, timeout=self.timeout)
+                except Exception:
+                    logger.warning(
+                        "Error descargando detalle de %s (%s).",
+                        listing_id,
+                        url,
+                        exc_info=True,
+                    )
+                    continue
+
+                availability = parse_availability_response(
+                    response.status_code,
+                    response.text,
+                    fallback_url=url,
+                )
+                if availability.available is False:
+                    unavailable_ids.append(listing_id)
+                    continue
+                if availability.available is not True:
+                    continue
+
+                try:
+                    details = parse_detail_html(response.text)
+                except Exception:
+                    continue
+
+                title = (
+                    availability.title or str(entry.get("title") or listing_id)
+                ).strip()
+                desc_en = (details.get("englishDescription") or "").strip()
+                desc_nl = (details.get("dutchDescription") or "").strip()
+                raw_lat = details.get("postalCodeLat")
+                raw_lon = details.get("postalCodeLong")
+                lat = (
+                    float(raw_lat)
+                    if isinstance(raw_lat, (int, float)) and raw_lat != 0
+                    else None
+                )
+                lon = (
+                    float(raw_lon)
+                    if isinstance(raw_lon, (int, float)) and raw_lon != 0
+                    else None
+                )
+                snapshots.append(
+                    {
+                        "id": listing_id,
+                        "status": entry.get("status", "unreviewed"),
+                        "title": title,
+                        "property_type": (
+                            availability.property_type
+                            or entry.get("property_type")
+                            or "room"
+                        ),
+                        "city": availability.city or entry.get("city"),
+                        "price": (
+                            availability.price
+                            if availability.price is not None
+                            else entry.get("price")
+                        ),
+                        "url": availability.url or url,
+                        "bedrooms": _extract_bedrooms(
+                            details, title, f"{desc_en} {desc_nl}"
+                        ),
+                        "surface_area": details.get("surfaceArea"),
+                        "furnished": _extract_furnished(None, details),
+                        "available_from": _extract_iso_date(
+                            details.get("availabilityStartDate")
+                        ),
+                        "available_until": _extract_iso_date(
+                            details.get("availabilityEndDate")
+                        ),
+                        "registration": details.get("isRegistrationAllowed"),
+                        "published_at": _extract_published_at(
+                            details.get("publishDate") or details.get("createDate")
+                        ),
+                        "latitude": lat,
+                        "longitude": lon,
+                        "landlord_name": details.get("landlordDisplayName"),
+                        "is_student_house": details.get("isStudentHouseListing"),
+                        "min_age": details.get("candidateMinAgeId"),
+                        "max_age": details.get("candidateMaxAgeId"),
+                        "gender_id": details.get("candidateGenderId"),
+                        "languages_spoken_ids": details.get(
+                            "desiredTenantLanguagesSpokenID"
+                        ),
+                        "description_en": desc_en,
+                        "description_nl": desc_nl,
+                    }
+                )
+            return snapshots, unavailable_ids
         finally:
             if owns_client:
                 client.close()

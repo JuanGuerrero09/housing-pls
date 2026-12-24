@@ -16,6 +16,7 @@ from notifier import (
     TelegramUpdatesResult,
     build_digest_messages,
     build_listing_keyboard,
+    delete_telegram_message,
     format_help_message,
     format_stored_listing_card,
     notify_listings,
@@ -59,11 +60,16 @@ def get_scrapers(
 
     cities = config.get("cities")
     raw_budgets = config.get("budgets") or {}
-    max_prices = {
-        prop_type.strip().lower(): float(rule["max_price"])
-        for prop_type, rule in raw_budgets.items()
-        if isinstance(rule, dict) and "max_price" in rule
-    }
+    max_prices: dict[str, float] = {}
+    for prop_type, rule in raw_budgets.items():
+        if not isinstance(rule, dict):
+            continue
+        cap = rule.get("max_price")
+        if cap is None and isinstance(rule.get("max_price_by_bedrooms"), dict):
+            values = list(rule["max_price_by_bedrooms"].values())
+            cap = max(values) if values else None
+        if cap is not None:
+            max_prices[prop_type.strip().lower()] = float(cap)
     return [KamernetScraper(cities=cities, max_prices=max_prices or None)]
 
 
@@ -198,6 +204,7 @@ def run(
 
             bulk_dismiss_requested = False
             bulk_dismissed_total = 0
+            deleted_message_ids: set[int] = set()
             for action in updates.actions:
                 if (
                     action.kind == "status"
@@ -221,6 +228,18 @@ def run(
                             "Descartados en bloque %d anuncios sin revisar.",
                             len(dismissed_ids),
                         )
+                elif action.kind == "delete_message" and action.message_id is not None:
+                    deleted_message_ids.add(action.message_id)
+
+            if deleted_message_ids:
+                with httpx.Client(timeout=10.0) as client:
+                    for message_id in sorted(deleted_message_ids):
+                        delete_telegram_message(
+                            bot_token,
+                            chat_id,
+                            message_id,
+                            client=client,
+                        )
 
             if updates.actions:
                 item_statuses = {
@@ -232,6 +251,7 @@ def run(
                     chat_id,
                     updates.actions,
                     item_statuses,
+                    skip_message_ids=deleted_message_ids,
                 )
 
             if bulk_dismiss_requested:

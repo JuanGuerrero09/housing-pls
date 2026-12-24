@@ -19,6 +19,7 @@ Valida de forma determinista y sin acceso a internet todas las reglas de negocio
 - **`test_city_filtering`**: verifica el descarte de ciudades fuera de la zona configurada (ej. Utrecht).
 - **`test_exclusion_keywords_english_and_dutch`**: test parametrizado que valida palabras bloqueadas en inglés y neerlandés tanto en título como en descripción.
 - **`test_move_in_date_window`**: verifica el descarte de anuncios disponibles fuera de la ventana de febrero.
+- **`test_apartment_budget_by_bedrooms_rules`**: valida los topes de 1700 € (2 dormitorios) y 2400 € (3+ dormitorios), además del rechazo de 1 dormitorio o sin dato de dormitorios.
 
 ## 4. Posibles puntos de fallo
 

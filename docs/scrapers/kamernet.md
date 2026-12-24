@@ -19,7 +19,7 @@ Implementa el scraper de Kamernet con peticiones HTTP directas mediante `httpx`,
 - **`extract_next_data()` / `parse_search_html()` / `parse_detail_html()`**: funciones puras de parseo HTML/JSON probables offline con fixtures.
 - **`parse_availability_response(status_code, html, fallback_url)`**: marca `available=False` ante HTTP `404`/`410`, `hasError404=True`, `listingDetails=None`, `isActive=False` o `isBlocked=True`. Ante `5xx`, errores de red o HTML sin `__NEXT_DATA__`, devuelve `available=None` para no borrar anuncios válidos por un fallo temporal. Si sigue activo, devuelve también título, ciudad, precio, tipo y URL canónica para completar entradas incompletas.
 - **`_build_description_from_details()`**: traduce `candidateGenderId == 2` a `[Kamernet: female only]` y `desiredTenantLanguagesSpokenID == [1]` a `[Kamernet: dutch only]` para que `filters.py` los filtre.
-- **`KamernetScraper(BaseScraper)`**: gestiona `fetch_listings()` y `check_availability()` reutilizando una única sesión `httpx.Client` (o un cliente inyectado en tests).
+- **`KamernetScraper(BaseScraper)`**: gestiona `fetch_listings()`, `check_availability()` y `fetch_detail_snapshots()` reutilizando una única sesión `httpx.Client` (o un cliente inyectado en tests). Calcula `searchCategories` dinámicamente según los tipos presentes en `max_prices` (`1,4` o `1,2,4` cuando se habilita `apartment`), extrae dormitorios desde `numOfBedrooms` o el título/descripción, y mapea `furnishingId` y `availabilityEndDate`.
 
 ## 4. Posibles puntos de fallo
 

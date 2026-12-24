@@ -17,6 +17,7 @@ Valida de forma 100 % offline la orquestación completa en `main.py`: limpieza d
 - **`test_run_applies_actions_in_order_prunes_and_sends_interactive_digest`**: confirma que marcar `pending` y luego pulsar descarte masivo en la misma tanda conserva el `pending`, limpia caídos y envía el resumen con botones y `disable_web_page_preview=True`.
 - **`test_run_review_and_cleanup_commands`**: prueba `/limpiar` y `/revisar` en conjunto.
 - **`test_run_does_not_mark_digest_sent_when_telegram_fails`**: asegura que `last_digest_date` permanece en `None` si falla el envío del resumen diario para reintentarlo en la siguiente ejecución.
+- **`test_run_deletes_message_on_read_button_and_skips_keyboard_edit`**: comprueba que `delete_message` llama a `delete_telegram_message()` y excluye ese `message_id` de `sync_telegram_keyboards()`.
 
 ## 4. Posibles puntos de fallo
 

@@ -17,9 +17,10 @@ Gestiona toda la comunicación con la API HTTP de Telegram mediante `httpx` (sin
 
 - **`DigestMessage` y `build_digest_messages(...)`**: reemplaza el muro de texto plano único por bloques numerados con `disable_web_page_preview=True`. Cada anuncio lleva su propia fila de botones (`❌ #N Ciudad €Precio` y `⏳ #N Pendiente` o `🔁 #N Sin revisar`), además de un aviso si se limpiaron anuncios no disponibles (destacando aparte los que estaban en `pending`).
 - **`build_listing_keyboard(listing_id, current_status=None)`**: genera los 3 botones de estado para alertas y tarjetas de `/revisar`, marcando con `✓` el estado actual cuando se actualiza un mensaje.
+- **`build_report_card_keyboard(listing_id=None)` y `delete_telegram_message(...)`**: añaden el botón `✅ Leído (borrar)` (`delete:msg`) en los mensajes detallados del reporte diario. Al pulsarlo, el bot llama a `POST /deleteMessage` y, si el mensaje supera el límite de 48 horas de Telegram, cae automáticamente a `editMessageText` reduciéndolo a `✅ Leído`.
 - **`format_stored_listing_card(entry)` y `format_help_message()`**: construyen las tarjetas individuales para `/revisar` y el texto de `/ayuda`.
 - **`format_daily_digest(...)`**: mantenido por compatibilidad para generar un resumen en texto plano.
-- **`process_telegram_updates(...)`**: pagina `getUpdates` en lotes de hasta 100 eventos y reconoce callbacks `status:<estado>:<id>`, `bulk:dismiss_unreviewed`, `noop` y los comandos `/pendientes`, `/revisar`, `/limpiar`, `/descartar_sin_revisar` y `/ayuda` (`/help`).
+- **`process_telegram_updates(...)`**: pagina `getUpdates` en lotes de hasta 100 eventos y reconoce callbacks `status:<estado>:<id>`, `bulk:dismiss_unreviewed`, `delete:msg`, `noop` y los comandos `/pendientes`, `/revisar`, `/limpiar`, `/descartar_sin_revisar` y `/ayuda` (`/help`).
 - **`build_updated_keyboard(...)` y `sync_telegram_keyboards(...)`**: reflejan los cambios en los botones del mensaje original (por ejemplo `✓ #1 Descartado` + `↩️ #1 Restaurar`, o `✓ #2 Pendiente`), permitiendo incluso deshacer un descarte accidental.
 - **`notify_listings(...)`**: envía alertas nuevas o las imprime en `--dry-run`.
 

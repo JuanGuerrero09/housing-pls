@@ -19,6 +19,8 @@ Verifica de forma 100 % offline los botones inline, los resúmenes interactivos 
 - **`test_process_telegram_updates_parses_bulk_and_new_commands`**: valida orden cronológico de `actions` y comandos `/revisar@Bot`, `/limpiar` y `/ayuda`.
 - **`test_build_updated_keyboard_and_sync_telegram_keyboards`**: comprueba la transformación de filas tras descartar o pasar a pendiente y la llamada HTTP a `/editMessageReplyMarkup`.
 - **`test_format_stored_listing_card_handles_complete_and_minimal_entries`**: asegura que `/revisar` formatea tanto entradas completas como legadas mínimas.
+- **`test_report_card_keyboard_and_delete_message_callback_and_fallback`**: verifica el botón `delete:msg`, `deleteMessage` y el fallback `editMessageText` tras 48h.
+- **`test_format_listing_message_shows_bedrooms_furnished_and_end_date`**: comprueba dormitorios, mobiliario y fecha de fin en alertas.
 
 ## 4. Posibles puntos de fallo
 

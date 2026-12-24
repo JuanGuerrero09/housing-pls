@@ -7,7 +7,7 @@ Es el punto de entrada one-shot del bot. Coordina en secuencia la lectura de con
 ## 2. Flujo de datos
 
 1. Carga `.env`, `config.yaml` y `seen.json` (`load_state()`).
-2. Si no está en `--dry-run`, lee `process_telegram_updates()` y aplica `updates.actions` en orden cronológico (cambios de estado individuales y `bulk_dismiss_unreviewed`). De este modo, si el usuario marca un anuncio como `pending` y luego pulsa "Descartar todos sin revisar" en la misma tanda, el anuncio pendiente se conserva intacto.
+2. Si no está en `--dry-run`, lee `process_telegram_updates()` y aplica `updates.actions` en orden cronológico (cambios de estado individuales, `bulk_dismiss_unreviewed` y borrado de mensajes con `delete_message`). De este modo, si el usuario marca un anuncio como `pending` y luego pulsa "Descartar todos sin revisar" en la misma tanda, el anuncio pendiente se conserva intacto, y los mensajes marcados con `✅ Leído (borrar)` se eliminan del chat.
 3. Actualiza los teclados inline de los mensajes tocados (`sync_telegram_keyboards()`), confirma cualquier descarte masivo y responde a `/ayuda` si fue pedido.
 4. Ejecuta los scrapers (`collect_listings()`), rellena gratis metadatos faltantes en `seen.json` usando los anuncios scrapeados, filtra y notifica los anuncios nuevos.
 5. Cuando toca el resumen diario o el usuario envió `/pendientes`, `/revisar` o `/limpiar`, ejecuta `prune_unavailable_items()` sobre los anuncios activos que no aparecieron en el scrape actual (evitando peticiones extra en las ejecuciones normales cada 20 minutos).

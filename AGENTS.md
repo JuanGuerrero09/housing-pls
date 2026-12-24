@@ -78,9 +78,10 @@ Configure `pyproject.toml` with:
 
 Default criteria in `config.yaml`:
 - **Cities:** `Delft`, `Rijswijk`, `Den Haag`, `The Hague`, `Schiedam` (matched case-insensitively).
-- **Dual budget (`budgets`):**
+- **Dual/tiered budget (`budgets`):**
   - `room`: `max_price: 700`, `require_registration: false` (still rejected if `registration is False`).
   - `studio`: `max_price: 1000`, `require_registration: true` (must have `registration is True`; both `False` and `None` are rejected so only *huurtoeslag*-eligible studios pass).
+  - `apartment`: `max_price: 2400`, `require_registration: false`, `max_price_by_bedrooms: {2: 1700, 3: 2400}` (rejects 1BR or unknown bedroom counts; 4+BR uses the highest cap).
 - **Target move-in window (`target_move_in`):** `earliest` and `latest` as ISO `YYYY-MM-DD` strings. If a listing's `available_from` is `None` or not valid ISO, do not reject it.
 - **Exclusion keywords (`exclude_keywords`, matched case-insensitively against `title + " " + description`):**
   - Registration: `no registration`, `geen inschrijving`, `registration not possible`, `inschrijving niet mogelijk`.
@@ -128,7 +129,8 @@ Kamernet renders Next.js SSR HTML with `<script id="__NEXT_DATA__" type="applica
    - `GET https://kamernet.nl/en/for-rent/properties-{city_slug}?radius=1&searchCategories=1,4&pageNo={n}`
    - City slug mapping: `"The Hague"` and `"Den Haag"` both map to `"den-haag"` (deduplicate slugs).
    - `radius=1` restricts results to the city itself (default `radius=5` mixes Rotterdam/Zoetermeer).
-   - `searchCategories=1,4` returns only rooms (`1`) and studios (`4`), excluding apartments (`2`).
+   - `searchCategories` is derived dynamically from configured `budgets` (`1,4` for rooms/studios, `1,2,4` when `apartment` is enabled).
+   - `LISTING_TYPE_MAP` maps `1 -> "room"`, `2 -> "apartment"`, `4 -> "studio"`. For apartments, extract `bedrooms` from `listingDetails.numOfBedrooms` (with regex fallback on title/description). Also extract `available_until` (`availabilityEndDate`) and `furnished` (`furnishingId`: `1=unfurnished`, `2=upholstered`, `4=furnished`).
    - Paginate `pageNo` from `1` to `max_pages=3` (17 listings per page), stopping early once `seen_for_city >= total` or a page is empty.
    - JSON path: `props.pageProps.targetPageProps.findListingsResponse` containing `listings`, `topAdListings`, and `total`.
    - Summary fields: `listingId`, `listingType` (`1 -> "room"`, `4 -> "studio"`), `street`, `streetSlug`, `city`, `citySlug`, `totalRentalPrice`, `availabilityStartDate`.
@@ -181,7 +183,8 @@ Kamernet renders Next.js SSR HTML with `<script id="__NEXT_DATA__" type="applica
   - `❌ Descartar` (`status:dismissed:{id}`)
   - `⏳ Pendiente` (`status:pending:{id}`)
   - `🔁 Revisar luego` (`status:unreviewed:{id}`)
-- At the start of each non-dry-run execution, paginate `POST /getUpdates` (`timeout=0`, `limit=100`, `offset=last_update_id+1`), ignore any `chat_id` that does not match `TELEGRAM_CHAT_ID`, apply callbacks and commands in chronological order, call `POST /answerCallbackQuery`, and update touched messages via `POST /editMessageReplyMarkup` for persistent visual confirmation.
+- At the start of each non-dry-run execution, paginate `POST /getUpdates` (`timeout=0`, `limit=100`, `offset=last_update_id+1`), ignore any `chat_id` that does not match `TELEGRAM_CHAT_ID`, apply callbacks and commands in chronological order (including `delete:msg` via `POST /deleteMessage` with 48h `editMessageText` fallback), call `POST /answerCallbackQuery`, and update touched non-deleted messages via `POST /editMessageReplyMarkup` for persistent visual confirmation.
+- `report_helper.py` provides `fetch-active` (reads fresh Kamernet details without mutating `seen.json`) and `send-telegram` (sends formatted daily report cards with `✅ Leído (borrar)` buttons) for the Antigravity scheduled automation, paired with local gitignored `profile.md`.
 - Supported commands: `/pendientes`, `/revisar` (up to 10 individual cards), `/limpiar`, `/descartar_sin_revisar`, and `/ayuda` (`/help`).
 - Send chunked interactive HTML digests (`build_digest_messages`, up to 8 items per message, `disable_web_page_preview=True`) with per-item inline buttons and a `bulk:dismiss_unreviewed` button on the last `unreviewed` chunk, once `now_utc.hour >= daily_digest.hour_utc` (once per UTC day via `last_digest_date`, only updated on successful delivery) or on demand via `/pendientes`.
 

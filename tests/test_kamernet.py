@@ -43,7 +43,7 @@ def test_parse_search_html_merges_listings_and_top_ads(search_html: str) -> None
     assert ids == [2422302, 2422281, 2422526, 2420595]
 
 
-def test_summary_to_listing_skips_apartments_and_maps_room_and_studio(
+def test_summary_to_listing_maps_room_apartment_and_studio(
     search_html: str,
 ) -> None:
     summaries = parse_search_html(search_html)
@@ -56,6 +56,7 @@ def test_summary_to_listing_skips_apartments_and_maps_room_and_studio(
     assert [item.id for item in listings] == [
         "kamernet-2422302",
         "kamernet-2422281",
+        "kamernet-2422526",
         "kamernet-2420595",
     ]
     assert listings[0].property_type == "room"
@@ -64,9 +65,14 @@ def test_summary_to_listing_skips_apartments_and_maps_room_and_studio(
         listings[0].url
         == "https://kamernet.nl/en/for-rent/room-delft/phoenixstraat/room-2422302"
     )
-    assert listings[2].property_type == "studio"
+    assert listings[2].property_type == "apartment"
     assert (
         listings[2].url
+        == "https://kamernet.nl/en/for-rent/apartment-rotterdam/bierstraat/apartment-2422526"
+    )
+    assert listings[3].property_type == "studio"
+    assert (
+        listings[3].url
         == "https://kamernet.nl/en/for-rent/studio-den-haag/wateringsestraat/studio-2420595"
     )
 
@@ -236,3 +242,43 @@ def test_kamernet_scraper_check_availability_legacy_and_errors() -> None:
     assert results["kamernet-2342113"].available is True
     assert results["kamernet-2342113"].title == "Quiet room"
     assert results["kamernet-2422302"].available is None
+
+
+def test_apartment_bedrooms_extracted_from_details_or_title() -> None:
+    summary = {
+        "listingId": 2427993,
+        "listingType": 2,
+        "street": "Aarnout Drostlaan",
+        "streetSlug": "aarnout-drostlaan",
+        "city": "Den Haag",
+        "citySlug": "den-haag",
+        "totalRentalPrice": 1650,
+        "availabilityStartDate": "2027-02-01T00:00:00",
+        "availabilityEndDate": "2027-09-15T00:00:00",
+    }
+    listing_from_field = summary_to_listing(
+        summary,
+        details={"numOfBedrooms": 2, "furnishingId": 4},
+    )
+    assert listing_from_field is not None
+    assert listing_from_field.bedrooms == 2
+    assert listing_from_field.furnished == "furnished"
+    assert listing_from_field.available_until == "2027-09-15"
+
+    listing_from_title = summary_to_listing(
+        summary,
+        details={
+            "numOfBedrooms": None,
+            "englishTitle": "Spacious 3-bedroom student apartment",
+        },
+    )
+    assert listing_from_title is not None
+    assert listing_from_title.bedrooms == 3
+
+
+def test_kamernet_scraper_enables_apartments_in_search_categories() -> None:
+    scraper = KamernetScraper(
+        cities=["Delft"],
+        max_prices={"room": 700.0, "studio": 1000.0, "apartment": 2400.0},
+    )
+    assert scraper.search_categories == "1,2,4"

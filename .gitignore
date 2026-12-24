@@ -36,6 +36,9 @@ htmlcov/
 .env.*
 !.env.example
 
+# Personal profile for AI draft generation (keep local/private)
+profile.md
+
 # Editor & OS files
 .vscode/
 .idea/

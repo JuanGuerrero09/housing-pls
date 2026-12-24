@@ -39,7 +39,7 @@ class DigestMessage:
 class TelegramAction:
     """Acción ordenada recibida desde Telegram (clic de botón o comando)."""
 
-    kind: Literal["status", "bulk_dismiss_unreviewed"]
+    kind: Literal["status", "bulk_dismiss_unreviewed", "delete_message"]
     listing_id: str | None = None
     status: str | None = None
     message_id: int | None = None
@@ -90,6 +90,26 @@ def build_listing_keyboard(
     }
 
 
+def build_report_card_keyboard(listing_id: str | None = None) -> dict[str, Any]:
+    """Construye los botones de una tarjeta de reporte diario con borrado al leer."""
+    rows: list[list[dict[str, str]]] = []
+    if listing_id:
+        rows.append(
+            [
+                {
+                    "text": "❌ Descartar",
+                    "callback_data": f"status:dismissed:{listing_id}",
+                },
+                {
+                    "text": "⏳ Pendiente",
+                    "callback_data": f"status:pending:{listing_id}",
+                },
+            ]
+        )
+    rows.append([{"text": "✅ Leído (borrar)", "callback_data": "delete:msg"}])
+    return {"inline_keyboard": rows}
+
+
 def format_listing_message(
     listing: Listing,
     *,
@@ -102,6 +122,8 @@ def format_listing_message(
     prop_type = html.escape(listing.property_type.capitalize())
     url = html.escape(listing.url, quote=True)
     available = html.escape(listing.available_from or "No especificada")
+    if listing.available_until:
+        available = f"{available} (hasta {html.escape(listing.available_until)})"
 
     if listing.registration is True:
         registration_label = "Sí"
@@ -115,6 +137,17 @@ def format_listing_message(
         f"💶 Precio: <b>€{listing.price:.0f}/mes</b>",
         f"🏷️ Tipo: {prop_type} | 📍 Ciudad: {city}",
     ]
+
+    if listing.bedrooms is not None:
+        lines.append(f"🛏️ Dormitorios: <b>{listing.bedrooms}</b>")
+
+    furnished_labels = {
+        "furnished": "Amueblado",
+        "upholstered": "Semiamueblado",
+        "unfurnished": "Sin amueblar",
+    }
+    if listing.furnished and listing.furnished in furnished_labels:
+        lines.append(f"🪑 Mobiliario: {furnished_labels[listing.furnished]}")
 
     if (
         relevant_site is not None
@@ -471,6 +504,62 @@ def send_telegram_message(
         raise RuntimeError(f"Telegram API respondió con error: {description}")
 
 
+def delete_telegram_message(
+    bot_token: str,
+    chat_id: str,
+    message_id: int,
+    *,
+    client: httpx.Client | None = None,
+    timeout: float = 10.0,
+) -> bool:
+    """Borra un mensaje del bot en Telegram (si supera 48h, lo reduce a '✅ Leído')."""
+    clean_token = bot_token.strip()
+    clean_chat_id = chat_id.strip()
+    delete_endpoint = f"{TELEGRAM_API_BASE}/bot{clean_token}/deleteMessage"
+    edit_endpoint = f"{TELEGRAM_API_BASE}/bot{clean_token}/editMessageText"
+
+    owns_client = client is None
+    http_client = httpx.Client(timeout=timeout) if owns_client else client
+    try:
+        try:
+            response = http_client.post(
+                delete_endpoint,
+                json={"chat_id": clean_chat_id, "message_id": message_id},
+                timeout=timeout,
+            )
+            if response.status_code == 200 and response.json().get("ok"):
+                return True
+        except Exception:
+            logger.debug(
+                "deleteMessage falló para mensaje %d; usando editMessageText.",
+                message_id,
+                exc_info=True,
+            )
+
+        try:
+            fallback = http_client.post(
+                edit_endpoint,
+                json={
+                    "chat_id": clean_chat_id,
+                    "message_id": message_id,
+                    "text": "✅ Leído",
+                    "reply_markup": {"inline_keyboard": []},
+                },
+                timeout=timeout,
+            )
+            return fallback.status_code == 200 and bool(fallback.json().get("ok"))
+        except Exception:
+            logger.debug(
+                "No se pudo reducir el mensaje %d a '✅ Leído'.",
+                message_id,
+                exc_info=True,
+            )
+            return False
+    finally:
+        if owns_client:
+            http_client.close()
+
+
 def edit_message_reply_markup(
     bot_token: str,
     chat_id: str,
@@ -660,13 +749,17 @@ def sync_telegram_keyboards(
     actions: list[TelegramAction],
     item_statuses: dict[str, str],
     *,
+    skip_message_ids: set[int] | None = None,
     client: httpx.Client | None = None,
     timeout: float = 10.0,
 ) -> int:
     """Actualiza los teclados de los mensajes donde el usuario pulsó botones."""
+    skipped = skip_message_ids or set()
     grouped: dict[int, dict[str, Any]] = {}
     for action in actions:
-        if action.message_id is None:
+        if action.message_id is None or action.message_id in skipped:
+            continue
+        if action.kind == "delete_message":
             continue
         bucket = grouped.setdefault(
             action.message_id,
@@ -833,6 +926,21 @@ def process_telegram_updates(
                                 clean_token,
                                 cb_id,
                                 "Descartando anuncios sin revisar...",
+                                client=http_client,
+                                timeout=timeout,
+                            )
+                    elif data == "delete:msg":
+                        result.actions.append(
+                            TelegramAction(
+                                kind="delete_message",
+                                message_id=message_id,
+                            )
+                        )
+                        if isinstance(cb_id, str):
+                            _answer_callback_query(
+                                clean_token,
+                                cb_id,
+                                "Borrando mensaje...",
                                 client=http_client,
                                 timeout=timeout,
                             )

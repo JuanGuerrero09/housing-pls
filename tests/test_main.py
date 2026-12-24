@@ -310,3 +310,47 @@ def test_run_does_not_mark_digest_sent_when_telegram_fails(
     assert main.run(config_path=config_file, seen_path=seen_file) == 0
     final_state = load_state(seen_file)
     assert final_state.last_digest_date is None
+
+
+def test_run_deletes_message_on_read_button_and_skips_keyboard_edit(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    config_file = tmp_path / "config.yaml"
+    config_file.write_text(
+        "cities: [Delft]\ndaily_digest:\n  enabled: false\n",
+        encoding="utf-8",
+    )
+    seen_file = tmp_path / "seen.json"
+    save_state(SeenState(), seen_file)
+
+    deleted_ids: list[int] = []
+    skipped_in_sync: list[set[int]] = []
+
+    monkeypatch.setattr(main, "load_dotenv", lambda: None)
+    monkeypatch.setattr(main, "resolve_telegram_credentials", lambda: ("tok", "999"))
+    monkeypatch.setattr(main, "get_scrapers", lambda *_args, **_kw: [_StubScraper()])
+    monkeypatch.setattr(
+        main,
+        "process_telegram_updates",
+        lambda *_args, **_kw: TelegramUpdatesResult(
+            last_update_id=700,
+            actions=[TelegramAction(kind="delete_message", message_id=42)],
+        ),
+    )
+    monkeypatch.setattr(
+        main,
+        "delete_telegram_message",
+        lambda _t, _c, mid, **_kw: deleted_ids.append(mid) or True,
+    )
+    monkeypatch.setattr(
+        main,
+        "sync_telegram_keyboards",
+        lambda *_args, **kw: (
+            skipped_in_sync.append(kw.get("skip_message_ids") or set()) or 0
+        ),
+    )
+
+    assert main.run(config_path=config_file, seen_path=seen_file) == 0
+    assert deleted_ids == [42]
+    assert skipped_in_sync == [{42}]

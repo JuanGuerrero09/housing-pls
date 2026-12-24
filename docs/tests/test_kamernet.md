@@ -14,7 +14,9 @@ Valida de forma 100 % offline la extracción, normalización, enriquecimiento se
 
 - **`test_city_to_slug_normalizes_aliases_and_spaces`**: comprueba mapeos de ciudad como `The Hague` -> `den-haag`.
 - **`test_parse_search_html_merges_listings_and_top_ads`**: asegura la lectura combinada de `listings` y `topAdListings`.
-- **`test_summary_to_listing_skips_apartments_and_maps_room_and_studio`**: verifica descarte de `listingType == 2` y generación de URLs.
+- **`test_summary_to_listing_maps_room_apartment_and_studio`**: verifica el mapeo de `room`, `apartment` y `studio` con sus URLs.
+- **`test_apartment_bedrooms_extracted_from_details_or_title`**: comprueba la extracción de dormitorios desde `numOfBedrooms` o texto del título, además de `furnished` y `available_until`.
+- **`test_kamernet_scraper_enables_apartments_in_search_categories`**: verifica que `searchCategories` cambia a `1,2,4` cuando se configura `apartment`.
 - **`test_detail_enrichment_injects_gender_and_language_tags_for_filters`**: prueba la integración entre el detalle de Kamernet, el formateo de alertas y `filters.evaluate_listing()`.
 - **`test_kamernet_scraper_fetches_details_only_for_candidates`**: comprueba el enriquecimiento selectivo y la caída al resumen ante un HTTP `500`.
 - **`test_build_fallback_detail_url_extracts_numeric_id`**: valida la URL de respaldo para entradas antiguas sin URL.

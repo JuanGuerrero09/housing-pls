@@ -8,12 +8,16 @@ from notifier import (
     TelegramAction,
     build_digest_messages,
     build_listing_keyboard,
+    build_report_card_keyboard,
     build_updated_keyboard,
+    delete_telegram_message,
     format_daily_digest,
+    format_listing_message,
     format_stored_listing_card,
     process_telegram_updates,
     sync_telegram_keyboards,
 )
+from scrapers.base import Listing
 
 
 def test_build_listing_keyboard_has_three_status_buttons() -> None:
@@ -313,3 +317,80 @@ def test_format_stored_listing_card_handles_complete_and_minimal_entries() -> No
 
     minimal = format_stored_listing_card({"id": "kamernet-legacy"})
     assert "kamernet-legacy" in minimal
+
+
+def test_report_card_keyboard_and_delete_message_callback_and_fallback() -> None:
+    kb = build_report_card_keyboard("kamernet-55")
+    assert (
+        kb["inline_keyboard"][0][0]["callback_data"] == "status:dismissed:kamernet-55"
+    )
+    assert kb["inline_keyboard"][1][0]["callback_data"] == "delete:msg"
+
+    kb_header = build_report_card_keyboard()
+    assert kb_header["inline_keyboard"] == [
+        [{"text": "✅ Leído (borrar)", "callback_data": "delete:msg"}]
+    ]
+
+    called_paths: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        called_paths.append(request.url.path)
+        if request.url.path.endswith("/getUpdates"):
+            return httpx.Response(
+                200,
+                json={
+                    "ok": True,
+                    "result": [
+                        {
+                            "update_id": 300,
+                            "callback_query": {
+                                "id": "cb-del",
+                                "message": {"message_id": 88, "chat": {"id": 999}},
+                                "data": "delete:msg",
+                            },
+                        }
+                    ],
+                },
+            )
+        if request.url.path.endswith("/answerCallbackQuery"):
+            return httpx.Response(200, json={"ok": True, "result": True})
+        if request.url.path.endswith("/deleteMessage"):
+            # Simula mensaje con más de 48h -> dispara fallback editMessageText.
+            return httpx.Response(
+                400, json={"ok": False, "description": "message can't be deleted"}
+            )
+        if request.url.path.endswith("/editMessageText"):
+            return httpx.Response(200, json={"ok": True, "result": True})
+        return httpx.Response(404)
+
+    with httpx.Client(transport=httpx.MockTransport(handler)) as client:
+        updates = process_telegram_updates("tok", "999", client=client)
+        assert len(updates.actions) == 1
+        assert updates.actions[0].kind == "delete_message"
+        assert updates.actions[0].message_id == 88
+
+        ok = delete_telegram_message("tok", "999", 88, client=client)
+        assert ok is True
+
+    assert any(path.endswith("/deleteMessage") for path in called_paths)
+    assert any(path.endswith("/editMessageText") for path in called_paths)
+
+
+def test_format_listing_message_shows_bedrooms_furnished_and_end_date() -> None:
+    apt = Listing(
+        id="kamernet-999",
+        title="2BR Apartment Delft",
+        price=1650.0,
+        property_type="apartment",
+        city="Delft",
+        url="https://kamernet.nl/999",
+        source="kamernet",
+        available_from="2027-02-01",
+        available_until="2027-09-15",
+        bedrooms=2,
+        furnished="furnished",
+    )
+    msg = format_listing_message(apt)
+    assert "Dormitorios: <b>2</b>" in msg
+    assert "Mobiliario: Amueblado" in msg
+    assert "2027-02-01 (hasta 2027-09-15)" in msg
