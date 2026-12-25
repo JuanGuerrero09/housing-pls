@@ -256,6 +256,22 @@
       "price": 737.0,
       "property_type": "apartment",
       "url": "https://kamernet.nl/en/for-rent/apartment-den-haag/aarnout-drostlaan/apartment-2427993"
+    },
+    "kamernet-2428058": {
+      "status": "unreviewed",
+      "title": "Room in Den Haag",
+      "city": "Den Haag",
+      "price": 350.0,
+      "property_type": "room",
+      "url": "https://kamernet.nl/en/for-rent/room-den-haag/pletterijstraat/room-2428058"
+    },
+    "kamernet-2428100": {
+      "status": "unreviewed",
+      "title": "17m2 spacious room",
+      "city": "Rijswijk",
+      "price": 690.0,
+      "property_type": "room",
+      "url": "https://kamernet.nl/en/for-rent/room-rijswijk/pc-boutenslaan/room-2428100"
     }
   }
 }
