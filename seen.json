@@ -1,6 +1,6 @@
 {
   "last_update_id": 260847175,
-  "last_digest_date": "2026-12-24",
+  "last_digest_date": "2026-12-25",
   "items": {
     "kamernet-2342113": {
       "status": "unreviewed",
@@ -250,7 +250,7 @@
       "url": "https://kamernet.nl/en/for-rent/room-delft/lijsterbeslaan/room-2427257"
     },
     "kamernet-2427993": {
-      "status": "unreviewed",
+      "status": "unavailable",
       "title": "**SPACIOUS FURNISHED 3-BEDROOM STUDENT APARTMENT –",
       "city": "Den Haag",
       "price": 737.0,
@@ -272,6 +272,14 @@
       "price": 690.0,
       "property_type": "room",
       "url": "https://kamernet.nl/en/for-rent/room-rijswijk/pc-boutenslaan/room-2428100"
+    },
+    "kamernet-2428131": {
+      "status": "unreviewed",
+      "title": "4-room apartment with 80 m² garden in The Hague",
+      "city": "Den Haag",
+      "price": 2200.0,
+      "property_type": "apartment",
+      "url": "https://kamernet.nl/en/for-rent/apartment-den-haag/de-la-reyweg/apartment-2428131"
     }
   }
 }
