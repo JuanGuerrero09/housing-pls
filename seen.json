@@ -217,6 +217,14 @@
       "property_type": "room",
       "url": "https://kamernet.nl/en/for-rent/room-delft/oranje-plantage/room-2425989"
     },
+    "kamernet-2426162": {
+      "status": "unreviewed",
+      "title": "Studentenkamer voor bepaalde tijd 3 maanden.",
+      "city": "Delft",
+      "price": 570.0,
+      "property_type": "room",
+      "url": "https://kamernet.nl/en/for-rent/room-delft/vrijenbanselaan/room-2426162"
+    },
     "kamernet-2426583": {
       "status": "unreviewed",
       "title": "Furnished room, friendly house, big garden, Laak",
@@ -280,6 +288,46 @@
       "price": 2200.0,
       "property_type": "apartment",
       "url": "https://kamernet.nl/en/for-rent/apartment-den-haag/de-la-reyweg/apartment-2428131"
+    },
+    "kamernet-2428461": {
+      "status": "unreviewed",
+      "title": "Two attractive rooms in a charming apartment",
+      "city": "Schiedam",
+      "price": 498.0,
+      "property_type": "room",
+      "url": "https://kamernet.nl/en/for-rent/room-schiedam/professor-kamerlingh-onneslaan/room-2428461"
+    },
+    "kamernet-2428497": {
+      "status": "unreviewed",
+      "title": "Kamer in Schiedam voor student",
+      "city": "Schiedam",
+      "price": 475.0,
+      "property_type": "room",
+      "url": "https://kamernet.nl/en/for-rent/room-schiedam/rotterdamsedijk/room-2428497"
+    },
+    "kamernet-2428521": {
+      "status": "unreviewed",
+      "title": "Furnished room in a dynamic area",
+      "city": "Den Haag",
+      "price": 670.0,
+      "property_type": "room",
+      "url": "https://kamernet.nl/en/for-rent/room-den-haag/willem-de-zwijgerlaan/room-2428521"
+    },
+    "kamernet-2428533": {
+      "status": "unreviewed",
+      "title": "Looking for a roomate!",
+      "city": "Delft",
+      "price": 575.0,
+      "property_type": "room",
+      "url": "https://kamernet.nl/en/for-rent/room-delft/caspar-fagelstraat/room-2428533"
+    },
+    "kamernet-2428534": {
+      "status": "unreviewed",
+      "title": "Nice master room in a 3-house at JVB Delft",
+      "city": "Delft",
+      "price": 464.0,
+      "property_type": "room",
+      "url": "https://kamernet.nl/en/for-rent/room-delft/jacoba-van-beierenlaan/room-2428534"
     }
   }
 }
