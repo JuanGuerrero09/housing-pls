@@ -328,6 +328,22 @@
       "price": 464.0,
       "property_type": "room",
       "url": "https://kamernet.nl/en/for-rent/room-delft/jacoba-van-beierenlaan/room-2428534"
+    },
+    "kamernet-2428727": {
+      "status": "unreviewed",
+      "title": "**SPACIOUS FURNISHED 3-BEDROOM STUDENT APARTMENT –",
+      "city": "Den Haag",
+      "price": 2372.0,
+      "property_type": "apartment",
+      "url": "https://kamernet.nl/en/for-rent/apartment-den-haag/aarnout-drostlaan/apartment-2428727"
+    },
+    "kamernet-2428771": {
+      "status": "unreviewed",
+      "title": "Student room available near Delft",
+      "city": "Rijswijk",
+      "price": 581.0,
+      "property_type": "room",
+      "url": "https://kamernet.nl/en/for-rent/room-rijswijk/polakweg/room-2428771"
     }
   }
 }
