@@ -1,9 +1,9 @@
 {
   "last_update_id": 260847175,
-  "last_digest_date": "2026-12-27",
+  "last_digest_date": "2026-12-29",
   "items": {
     "kamernet-2342113": {
-      "status": "unreviewed",
+      "status": "unavailable",
       "title": "Room maisonette quiet & centrally located",
       "city": "Den Haag",
       "price": 650.0,
@@ -36,7 +36,7 @@
       "url": "https://kamernet.nl/en/for-rent/apartment-delft/laan-van-van-der-gaag/apartment-2421856"
     },
     "kamernet-2421893": {
-      "status": "unreviewed",
+      "status": "unavailable",
       "title": "Room for sublet in Het Scheve Huis!",
       "city": "Delft",
       "price": 567.0,
@@ -170,7 +170,7 @@
       "url": "https://kamernet.nl/en/for-rent/room-delft/spoorsingel/room-2424660"
     },
     "kamernet-2424701": {
-      "status": "unreviewed",
+      "status": "unavailable",
       "title": "Ruime zonnige kamer met groot zonnig balkon",
       "city": "Den Haag",
       "price": 588.0,
