@@ -344,6 +344,22 @@
       "price": 581.0,
       "property_type": "room",
       "url": "https://kamernet.nl/en/for-rent/room-rijswijk/polakweg/room-2428771"
+    },
+    "kamernet-2428926": {
+      "status": "unreviewed",
+      "title": "Nieuwe huisgenoot gezocht in Delft!",
+      "city": "Delft",
+      "price": 521.0,
+      "property_type": "room",
+      "url": "https://kamernet.nl/en/for-rent/room-delft/warmoezierstraat/room-2428926"
+    },
+    "kamernet-2428964": {
+      "status": "unreviewed",
+      "title": "For rent: Room on Busken Huëtstraat in The Hague",
+      "city": "Den Haag",
+      "price": 640.0,
+      "property_type": "room",
+      "url": "https://kamernet.nl/en/for-rent/room-den-haag/busken-huetstraat/room-2428964"
     }
   }
 }
