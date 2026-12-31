@@ -1,6 +1,6 @@
 {
   "last_update_id": 260847175,
-  "last_digest_date": "2026-12-30",
+  "last_digest_date": "2026-12-31",
   "items": {
     "kamernet-2342113": {
       "status": "unavailable",
@@ -360,6 +360,14 @@
       "price": 640.0,
       "property_type": "room",
       "url": "https://kamernet.nl/en/for-rent/room-den-haag/busken-huetstraat/room-2428964"
+    },
+    "kamernet-2429178": {
+      "status": "unreviewed",
+      "title": "House Okkebas searches Housemate!!!!!!",
+      "city": "Delft",
+      "price": 45.0,
+      "property_type": "room",
+      "url": "https://kamernet.nl/en/for-rent/room-delft/jacoba-van-beierenlaan/room-2429178"
     }
   }
 }
