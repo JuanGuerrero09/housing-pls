@@ -1,6 +1,6 @@
 {
   "last_update_id": 260847175,
-  "last_digest_date": "2026-12-31",
+  "last_digest_date": "2027-01-01",
   "items": {
     "kamernet-2342113": {
       "status": "unavailable",
@@ -50,7 +50,7 @@
       "status": "unavailable"
     },
     "kamernet-2422632": {
-      "status": "unreviewed",
+      "status": "unavailable",
       "title": "Kamer vrij in Maison du Bison",
       "city": "Delft",
       "price": 428.0,
@@ -58,7 +58,7 @@
       "url": "https://kamernet.nl/en/for-rent/room-delft/montgomerylaan/room-2422632"
     },
     "kamernet-2422798": {
-      "status": "unreviewed",
+      "status": "unavailable",
       "title": "The Obrecht is looking for a new tenant!",
       "city": "Den Haag",
       "price": 672.0,
