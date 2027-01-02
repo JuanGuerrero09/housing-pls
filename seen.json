@@ -368,6 +368,14 @@
       "price": 45.0,
       "property_type": "room",
       "url": "https://kamernet.nl/en/for-rent/room-delft/jacoba-van-beierenlaan/room-2429178"
+    },
+    "kamernet-2429328": {
+      "status": "unreviewed",
+      "title": "kamer te huur in centrum Den Haag!",
+      "city": "Den Haag",
+      "price": 699.0,
+      "property_type": "room",
+      "url": "https://kamernet.nl/en/for-rent/room-den-haag/westeinde/room-2429328"
     }
   }
 }
